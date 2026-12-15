@@ -1,0 +1,3339 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PR-person | ระบบบริหารจัดการขอไปราชการสถานศึกษา</title>
+
+  <!-- Google Fonts: Sarabun (TH Sarabun) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'TH Sarabun New', 'sans-serif'],
+          },
+          colors: {
+            primary: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    /* โหลดฟอนต์ TH Sarabun New แท้จาก URL (ใช้ได้ทั้งคอมและมือถือ) */
+    @font-face {
+      font-family: 'THSarabunNewCustom';
+      src: url('https://weerasak3s.github.io/webapp/THSarabunNew.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'THSarabunNewCustom';
+      src: url('https://weerasak3s.github.io/webapp/THSarabunNewBold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    body {
+      font-family: 'Sarabun', 'TH Sarabun New', sans-serif;
+      background-color: #f9fafb;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Glassmorphism เฉพาะ Hero Section */
+    .hero-glass {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .animate-slide-up { animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    /* Loading Skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Print Style - มาตรฐานหนังสือราชการไทย (รองรับการไหลข้ามหน้าอัตโนมัติ) */
+    .doc-page {
+      background: #ffffff;
+      color: #000000;
+      font-family: 'THSarabunNewCustom', 'TH Sarabun New', 'TH SarabunPSK', 'Sarabun', sans-serif;
+      font-size: 16pt;
+      line-height: 1.4;
+      padding: 2.5cm 2cm 2cm 3cm;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      height: auto;
+      overflow: visible;
+    }
+    /* หัวข้อ "บันทึกข้อความ" 29 pt ตัวหนา ตามระเบียบสารบรรณ */
+    #doc-p1 h2, #doc-p2 h2 {
+      font-size: 29pt;
+      line-height: 1.1;
+    }
+    /* ย่อหน้า 2.5 ซม. */
+    .doc-page .indent-12 {
+      text-indent: 2.5cm;
+    }
+    /* บังคับขนาด 16 pt เท่ากันทั้งหน้า สำหรับหน้า 4, 5, 6, 7 */
+    #doc-p4, #doc-p4 *,
+    #doc-p5, #doc-p5 *,
+    #doc-p6, #doc-p6 *,
+    #doc-p7, #doc-p7 * {
+      font-size: 16pt !important;
+      line-height: 1.35 !important;
+    }
+
+    /* ตั้งค่าหน้ากระดาษแนวนอนเฉพาะหน้า 5 และหน้า 7 (ใช้ได้บน Chrome / Edge) */
+    @page landscapePage {
+      size: A4 landscape;
+      margin: 1.5cm 1.8cm;
+    }
+    .doc-landscape {
+      page: landscapePage;
+    }
+    /* ป้องกันบล็อกลายเซ็นหรือแถวตารางถูกตัดครึ่งเมื่อขึ้นหน้า 2 */
+    .keep-together {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15pt;
+    }
+    .doc-table thead {
+      display: table-header-group; /* ทำซ้ำหัวตารางอัตโนมัติหากตารางยาวข้ามไปหน้า 2 */
+    }
+    .doc-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .doc-table th, .doc-table td {
+      border: 1px solid #000000;
+      padding: 4px 6px;
+      vertical-align: top;
+    }
+    .doc-table th {
+      background-color: #f8fafc;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 2.5cm 2cm 2cm 3cm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body > *:not(#detailModal) {
+        display: none !important;
+      }
+      #detailModal {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+        inset: auto !important;
+        backdrop-filter: none !important;
+      }
+      #detailModal > div {
+        position: static !important;
+        display: block !important;
+        max-width: none !important;
+        max-height: none !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        animation: none !important;
+        transform: none !important;
+      }
+      #printArea {
+        position: static !important;
+        display: block !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .doc-page {
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        /* แต่ละชุดเอกสารเริ่มหน้าใหม่เสมอ แต่ในชุดเดียวกันสามารถไหลไปหน้า 2, 3 ได้อิสระ */
+        page-break-after: always;
+        break-after: page;
+      }
+      .doc-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .doc-page.hidden,
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700 pb-32 md:pb-16">
+
+  <!-- ==================== GLOBAL LOADER OVERLAY ==================== -->
+  <div id="globalLoader" class="hidden fixed inset-0 z-[100] bg-slate-900/25 backdrop-blur-[2px] flex items-center justify-center">
+    <div class="bg-white rounded-2xl px-6 py-4 shadow-xl border border-slate-100 flex items-center gap-3 animate-fade-in">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="globalLoaderText" class="text-sm font-semibold text-slate-700">กำลังดำเนินการ...</span>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[110] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ==================== 1. GUEST LANDING PAGE ==================== -->
+  <div id="landingView" class="min-h-screen flex flex-col">
+    <!-- Top Navbar -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="landingLogoWrap" class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm overflow-hidden shrink-0">
+            <i data-lucide="briefcase" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">PR-person</h1>
+            <p id="landingSchoolSubtitle" class="text-xs text-slate-500 leading-tight truncate max-w-[180px] sm:max-w-xs">ระบบขออนุญาตไปราชการสถานศึกษา</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="landingDbBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> โหมดทดลอง (Local)
+          </span>
+          <button onclick="openLoginModal()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition hover:scale-[1.02] active:scale-[0.98]">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>เข้าสู่ระบบ</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Section (Glassmorphism) -->
+    <section class="relative overflow-hidden bg-slate-100/80 border-b border-slate-200/70">
+      <div class="absolute -top-24 -right-24 w-96 h-96 bg-indigo-200/40 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-slate-300/40 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div class="hero-glass rounded-2xl p-6 sm:p-10 shadow-sm animate-slide-up">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+            <div class="max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-4">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                <span>ปีงบประมาณ <span id="heroFiscalYear">2569</span> • ระบบบริหารจัดการภาครัฐสมัยใหม่</span>
+              </div>
+              <h2 id="heroSchoolTitle" class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-3">
+                โรงเรียนสุรินทร์พิทยาคม
+              </h2>
+              <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
+                ระบบบริหารจัดการการขออนุญาตไปราชการออนไลน์สำหรับบุคลากรทางการศึกษาและผู้บริหาร
+                รองรับการคำนวณค่าใช้จ่ายอัตโนมัติ ติดตามสถานะแบบเรียลไทม์ และออกเอกสารราชการได้ทันทีทุกอุปกรณ์
+              </p>
+              <div class="flex flex-wrap items-center gap-3">
+                <button onclick="openLoginModal('phone')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition hover:scale-[1.02]">
+                  <i data-lucide="smartphone" class="w-4 h-4"></i>
+                  เข้าสู่ระบบสำหรับครู (เบอร์โทร)
+                </button>
+                <button onclick="openLoginModal('credentials')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="user-cog" class="w-4 h-4 text-indigo-600"></i>
+                  ผู้บริหาร / ผู้ดูแลระบบ
+                </button>
+              </div>
+            </div>
+
+            <!-- Quick Director Info Card -->
+            <div class="bg-white/90 rounded-2xl p-5 border border-slate-200/80 shadow-sm lg:w-80 shrink-0">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-100 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="building-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <p class="text-xs text-slate-500">ผู้อำนวยการสถานศึกษา</p>
+                  <p id="heroDirectorName" class="text-sm font-bold text-slate-900">นายวิชัย พัฒนาการ</p>
+                </div>
+              </div>
+              <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>วันที่ปัจจุบัน</span>
+                <span id="heroTodayDate" class="font-semibold text-slate-700">-</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Overview Stats & Charts (Public Landing Dashboard) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <!-- 3 KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-medium text-slate-500">จำนวนครูและบุคลากรทั้งหมด</span>
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="users" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="landingStatTeachers" class="text-3xl font-bold text-slate-900">0</span>
+            <span class="text-sm text-slate-500">คน</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-medium text-slate-500">ครูที่ขอไปราชการในวันนี้</span>
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="landingStatToday" class="text-3xl font-bold text-emerald-600">0</span>
+            <span class="text-sm text-slate-500">รายการ</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm font-medium text-slate-500">คำขอไปราชการทั้งหมด</span>
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="landingStatTotal" class="text-3xl font-bold text-slate-900">0</span>
+            <span class="text-sm text-slate-500">รายการ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">สถิติการไปราชการแยกตามกลุ่มสาระการเรียนรู้</h3>
+              <p class="text-xs text-slate-500">ภาพรวมจำนวนครั้งที่มีการขออนุญาตไปราชการ</p>
+            </div>
+          </div>
+          <div class="h-64 relative">
+            <canvas id="landingDeptChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-slate-900">สัดส่วนสถานะคำขอ</h3>
+            <p class="text-xs text-slate-500">รอดำเนินการ / อนุมัติ / ไม่อนุมัติ</p>
+          </div>
+          <div class="h-64 relative flex items-center justify-center">
+            <canvas id="landingStatusChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== 2. AUTHENTICATED APP SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen bg-gray-50">
+    <!-- Desktop Fixed Sidebar -->
+    <aside id="desktopSidebar" class="hidden md:flex fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200/80 flex-col">
+      <!-- Brand -->
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
+        <div id="sidebarLogoWrap" class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center overflow-hidden shrink-0">
+          <i data-lucide="briefcase" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold text-slate-900 truncate">PR-person</h1>
+          <p id="sidebarSchoolName" class="text-xs text-slate-500 truncate">ระบบขอไปราชการ</p>
+        </div>
+      </div>
+
+      <!-- User Profile Card -->
+      <div class="p-4 border-b border-slate-100">
+        <div class="bg-slate-50 rounded-xl p-3 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm shrink-0" id="sidebarUserInitial">U</div>
+          <div class="min-w-0 flex-1">
+            <p id="sidebarUserName" class="text-sm font-bold text-slate-900 truncate">-</p>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="sidebarRoleBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Teacher</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav id="desktopNavMenu" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
+
+      <!-- Bottom Logout -->
+      <div class="p-3 border-t border-slate-100">
+        <button onclick="openLogoutModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>ออกจากระบบ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Right Content Area -->
+    <div class="md:pl-64 flex flex-col min-h-screen pb-20 md:pb-6">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 h-16 px-4 sm:px-6 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="md:hidden w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="briefcase" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-slate-900 truncate">ภาพรวมแดชบอร์ด</h2>
+            <p id="pageSubtitle" class="text-xs text-slate-500 hidden sm:block">สรุปข้อมูลการขออนุญาตไปราชการประจำวัน</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="appDbBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span class="hidden sm:inline">โหมดทดลอง</span>
+          </span>
+          <button onclick="refreshAllData()" title="รีเฟรชข้อมูล" class="p-2 rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openLogoutModal()" title="ออกจากระบบ" class="md:hidden p-2 rounded-xl text-red-500 hover:bg-red-50 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Page Container -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+
+        <!-- SECTION: DASHBOARD -->
+        <section id="sec-dashboard" class="app-section space-y-6 animate-fade-in">
+          <!-- KPI Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs sm:text-sm text-slate-500 font-medium">ครูทั้งหมด</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="users" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-bold text-slate-900"><span id="dashStatTeachers">0</span> <span class="text-xs font-normal text-slate-500">คน</span></p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs sm:text-sm text-slate-500 font-medium">ไปราชการวันนี้</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="calendar-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-bold text-emerald-600"><span id="dashStatToday">0</span> <span class="text-xs font-normal text-slate-500">รายการ</span></p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs sm:text-sm text-slate-500 font-medium">คำขอทั้งหมด</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="file-text" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-bold text-slate-900"><span id="dashStatTotal">0</span> <span class="text-xs font-normal text-slate-500">รายการ</span></p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs sm:text-sm text-slate-500 font-medium">งบประมาณรวม</span>
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+              </div>
+              <p class="text-xl sm:text-2xl font-bold text-indigo-700"><span id="dashStatBudget">0</span> <span class="text-xs font-normal text-slate-500">฿</span></p>
+            </div>
+          </div>
+
+          <!-- Quick Action Banner for Teacher/Admin -->
+          <div id="dashQuickAction" class="bg-white rounded-2xl p-4 sm:p-5 border border-indigo-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">ต้องการยื่นขออนุญาตไปราชการใหม่?</h3>
+                <p class="text-xs sm:text-sm text-slate-500">กรอกข้อมูลครบ 4 ส่วน คำนวณวันและค่าใช้จ่ายให้อัตโนมัติ</p>
+              </div>
+            </div>
+            <button onclick="openRequestForm()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition hover:scale-[1.02] shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              ขออนุญาตไปราชการ
+            </button>
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-1">สถิติการไปราชการตามกลุ่มสาระ</h3>
+              <p class="text-xs text-slate-500 mb-4">เปรียบเทียบจำนวนรายการขอไปราชการแต่ละกลุ่มสาระ</p>
+              <div class="h-60 relative">
+                <canvas id="dashDeptChart"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+              <h3 class="text-base font-bold text-slate-900 mb-1">ประเภทการใช้ยานพาหนะ</h3>
+              <p class="text-xs text-slate-500 mb-4">รถโรงเรียนเทียบกับรถส่วนตัว</p>
+              <div class="h-60 relative flex items-center justify-center">
+                <canvas id="dashVehicleChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Requests -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-base font-bold text-slate-900">รายการขอไปราชการล่าสุด</h3>
+              <button onclick="navigateTo('requests')" class="text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700">ดูทั้งหมด →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 font-semibold">วันที่เดินทาง</th>
+                    <th class="px-4 py-3 font-semibold">ผู้ขอไปราชการ</th>
+                    <th class="px-4 py-3 font-semibold">เรื่อง / สถานที่</th>
+                    <th class="px-4 py-3 font-semibold text-right">งบประมาณ</th>
+                    <th class="px-4 py-3 font-semibold text-center">สถานะ</th>
+                  </tr>
+                </thead>
+                <tbody id="dashRecentTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: REQUESTS LIST -->
+        <section id="sec-requests" class="app-section hidden space-y-5 animate-fade-in">
+          <!-- Controls Bar -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 id="reqListTitle" class="text-base sm:text-lg font-bold text-slate-900">รายการขออนุญาตไปราชการ</h3>
+                <p id="reqListSub" class="text-xs text-slate-500">ค้นหา กรอง ส่งออก CSV และพิมพ์เอกสารราชการ</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="exportRequestsCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                  <i data-lucide="download" class="w-4 h-4"></i> ส่งออก CSV
+                </button>
+                <button id="btnAddRequestTop" onclick="openRequestForm()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> ขอไปราชการใหม่
+                </button>
+              </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="relative lg:col-span-2">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="reqSearchInput" oninput="renderRequestsTable()" type="text" placeholder="ค้นหาชื่อครู, เรื่อง, สถานที่, เลขหนังสือ..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+              </div>
+              <select id="reqFilterStatus" onchange="renderRequestsTable()" class="px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">ทุกสถานะ</option>
+                <option value="รอดำเนินการ">รอดำเนินการ</option>
+                <option value="อนุมัติ">อนุมัติ</option>
+                <option value="ไม่อนุมัติ">ไม่อนุมัติ</option>
+              </select>
+              <select id="reqFilterVehicle" onchange="renderRequestsTable()" class="px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">ยานพาหนะทั้งหมด</option>
+                <option value="school_car">รถโรงเรียน</option>
+                <option value="private_car">รถส่วนตัว</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Table Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 font-semibold">กำหนดการ</th>
+                    <th class="px-4 py-3 font-semibold">ผู้ขอ / กลุ่มสาระ</th>
+                    <th class="px-4 py-3 font-semibold">เรื่อง / หนังสือต้นเรื่อง</th>
+                    <th class="px-4 py-3 font-semibold">พาหนะ</th>
+                    <th class="px-4 py-3 font-semibold text-right">รวมเงิน (฿)</th>
+                    <th class="px-4 py-3 font-semibold text-center">สถานะ</th>
+                    <th class="px-4 py-3 font-semibold text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="requestsTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: REQUEST FORM (4 PARTS) -->
+        <section id="sec-request-form" class="app-section hidden animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div class="flex items-center gap-3">
+                <button onclick="navigateTo('requests')" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-600 transition">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                </button>
+                <div>
+                  <h3 id="reqFormHeading" class="text-base sm:text-lg font-bold text-slate-900">แบบฟอร์มขออนุญาตไปราชการ</h3>
+                  <p class="text-xs text-slate-500">กรอกข้อมูลให้ครบทั้ง 4 ส่วน ระบบคำนวณวันและค่าใช้จ่ายอัตโนมัติ</p>
+                </div>
+              </div>
+            </div>
+
+            <form id="officialRequestForm" onsubmit="saveRequestForm(event)" class="p-5 sm:p-7 space-y-8">
+              <input type="hidden" id="rf_id" />
+
+              <!-- ส่วนที่ 1: ข้อมูลผู้ขอไปราชการ -->
+              <div class="space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+                  <h4 class="text-base font-bold text-slate-900">ส่วนที่ 1 ข้อมูลผู้ขอไปราชการ</h4>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่ขอไปราชการ *</label>
+                    <input id="rf_request_date" type="date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุลผู้ขอไปราชการ *</label>
+                    <input id="rf_requester_name" type="text" required readonly class="w-full px-3.5 py-2 text-sm bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-not-allowed" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง</label>
+                    <input id="rf_requester_position" type="text" readonly class="w-full px-3.5 py-2 text-sm bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-not-allowed" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">กลุ่มสาระการเรียนรู้</label>
+                    <input id="rf_requester_department" type="text" readonly class="w-full px-3.5 py-2 text-sm bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-not-allowed" />
+                  </div>
+                </div>
+
+                <!-- พร้อมด้วย (Dynamic Companions) -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                  <div class="flex items-center justify-between mb-2">
+                    <label class="text-xs font-semibold text-slate-700">พร้อมด้วย (ผู้ร่วมเดินทาง)</label>
+                    <button type="button" onclick="addCompanionRow()" class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+                      <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> เพิ่มผู้ร่วมเดินทาง
+                    </button>
+                  </div>
+                  <div id="companionsContainer" class="space-y-2"></div>
+                </div>
+              </div>
+
+              <!-- ส่วนที่ 2: ข้อมูลหนังสือและวัตถุประสงค์ -->
+              <div class="space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+                  <h4 class="text-base font-bold text-slate-900">ส่วนที่ 2 ข้อมูลหนังสือและวัตถุประสงค์</h4>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">หน่วยงานออกหนังสือต้นเรื่อง *</label>
+                    <input id="rf_source_agency" type="text" required placeholder="เช่น สพม.สุรินทร์" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เลขที่หนังสือต้นเรื่อง *</label>
+                    <input id="rf_doc_number" type="text" required placeholder="เช่น ศธ 04296/1045" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่ในหนังสือต้นเรื่อง *</label>
+                    <input id="rf_doc_date" type="date" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เรื่อง *</label>
+                    <input id="rf_subject" type="text" required placeholder="ระบุหัวข้อการประชุม / อบรม / สัมมนา" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">สถานที่ *</label>
+                    <input id="rf_location" type="text" required placeholder="ระบุสถานที่ไปราชการ" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- ส่วนที่ 3: กำหนดการเดินทาง -->
+              <div class="space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+                  <h4 class="text-base font-bold text-slate-900">ส่วนที่ 3 กำหนดการเดินทาง</h4>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">โดยจะออกเดินทางจาก *</label>
+                    <select id="rf_depart_from" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                      <option value="สำนักงาน">สำนักงาน</option>
+                      <option value="บ้านพัก">บ้านพัก</option>
+                      <option value="ประเทศไทย">ประเทศไทย</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่ออกเดินทาง *</label>
+                    <input id="rf_depart_date" type="date" required onchange="calculateDays()" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาที่ออกเดินทาง *</label>
+                    <input id="rf_depart_time" type="time" required value="08:00" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">สถานที่ที่เดินทางกลับถึง *</label>
+                    <select id="rf_return_to" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                      <option value="สำนักงาน">สำนักงาน</option>
+                      <option value="บ้านพัก">บ้านพัก</option>
+                      <option value="ประเทศไทย">ประเทศไทย</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">วันที่เดินทางกลับถึง *</label>
+                    <input id="rf_return_date" type="date" required onchange="calculateDays()" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">เวลาที่เดินทางกลับถึง *</label>
+                    <input id="rf_return_time" type="time" required value="16:30" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รวมจำนวนวันที่ไปราชการ (คำนวณอัตโนมัติ)</label>
+                    <input id="rf_total_days" type="number" readonly value="1" class="w-full px-3.5 py-2 text-sm font-bold text-indigo-700 bg-indigo-50/70 border border-indigo-200 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้รับผิดชอบแทน (เลือกจากฐานข้อมูลครู)</label>
+                    <select id="rf_substitute_teacher" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ส่วนที่ 4: การเดินทางและค่าใช้จ่าย -->
+              <div class="space-y-4">
+                <div class="flex items-center gap-2 pb-2 border-b border-slate-100">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">4</span>
+                  <h4 class="text-base font-bold text-slate-900">ส่วนที่ 4 การเดินทางและค่าใช้จ่าย</h4>
+                </div>
+
+                <!-- ประเภทรถ -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-2">ขอใช้รถ *</label>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/50 transition">
+                      <input type="radio" name="rf_vehicle_type" value="school_car" checked onchange="toggleVehicleFields()" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" />
+                      <div>
+                        <p class="text-sm font-bold text-slate-800">ขอใช้รถโรงเรียน</p>
+                        <p class="text-xs text-slate-500">ไม่คิดค่าน้ำมันชดเชยระยะทาง</p>
+                      </div>
+                    </label>
+                    <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/50 transition">
+                      <input type="radio" name="rf_vehicle_type" value="private_car" onchange="toggleVehicleFields()" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" />
+                      <div>
+                        <p class="text-sm font-bold text-slate-800">ขอใช้รถส่วนตัว</p>
+                        <p class="text-xs text-slate-500">คำนวณค่าน้ำมันชดเชย กม. ละ 4 บาท</p>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- ช่องเฉพาะรถส่วนตัว (ซ่อนเมื่อเลือกขอใช้รถโรงเรียน) -->
+                <div id="privateCarFields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-indigo-50/40 border border-indigo-100">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">หมายเลขทะเบียนรถ *</label>
+                    <input id="rf_vehicle_plate" type="text" placeholder="เช่น กข 4589 สุรินทร์" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ระยะทางไป-กลับ (กิโลเมตร)</label>
+                    <input id="rf_round_trip_km" type="number" min="0" step="0.1" value="0" oninput="calculateCosts()" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ค่าน้ำมัน (กม. ละ 4 บาท)</label>
+                    <input id="rf_fuel_cost" type="number" readonly value="0" class="w-full px-3.5 py-2 text-sm font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl" />
+                  </div>
+                </div>
+
+         
+                <!-- กล่องกรอกค่าเบี้ยเลี้ยงแยกตามรายชื่อ (ดึงอัตโนมัติจากส่วนที่ 1) -->
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <label class="text-xs font-bold text-slate-700">แจกแจงค่าเบี้ยเลี้ยงเดินทางรายบุคคล (บาท)</label>
+                      <p class="text-[11px] text-slate-500">ดึงรายชื่อผู้ขอและผู้ร่วมเดินทางจากส่วนที่ 1 อัตโนมัติ</p>
+                    </div>
+                    <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                      รวมเบี้ยเลี้ยง: <span id="rf_allowance_sum_badge">0</span> ฿
+                    </span>
+                  </div>
+                  <div id="allowancePerPersonContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- ค่าใช้จ่ายอื่นๆ -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ค่าลงทะเบียนตามจ่ายจริง (บาท)</label>
+                    <input id="rf_registration_fee" type="number" min="0" step="1" value="0" oninput="calculateCosts()" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">รวมค่าเบี้ยเลี้ยงเดินทาง (อัตโนมัติ)</label>
+                    <input id="rf_allowance_fee" type="number" readonly value="0" class="w-full px-3.5 py-2 text-sm font-bold text-indigo-700 bg-indigo-50/70 border border-indigo-200 rounded-xl cursor-not-allowed" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">จำนวนคืนที่พัก (คืน)</label>
+                    <input id="rf_accommodation_nights" type="number" min="0" step="1" value="0" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">ค่าที่พักตามจ่ายจริง (บาท)</label>
+                    <input id="rf_accommodation_fee" type="number" min="0" step="1" value="0" oninput="calculateCosts()" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                  </div>
+                </div>
+
+                <!-- รวมเงินทั้งหมด -->
+                <div class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+                  <div>
+                    <p class="text-xs text-slate-300">รวมเงินไปราชการในครั้งนี้</p>
+                    <p class="text-xs text-slate-400">(ค่าน้ำมัน + ค่าลงทะเบียน + ค่าเบี้ยเลี้ยง + ค่าที่พัก)</p>
+                  </div>
+                  <div class="text-right">
+                    <span id="rf_total_cost_display" class="text-2xl sm:text-3xl font-bold text-emerald-400">0.00</span>
+                    <span class="text-sm text-slate-300 ml-1">บาท</span>
+                    <input type="hidden" id="rf_total_cost" value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Submit Buttons -->
+              <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                <button type="button" onclick="navigateTo('requests')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                  ยกเลิก
+                </button>
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition hover:scale-[1.01]">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  บันทึกคำขอไปราชการ
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- SECTION: TEACHERS MANAGEMENT (ADMIN) -->
+        <section id="sec-teachers" class="app-section hidden space-y-5 animate-fade-in">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">จัดการข้อมูลครูและสิทธิ์ผู้ใช้งาน</h3>
+                <p class="text-xs text-slate-500">เพิ่ม แก้ไข ลบ และนำเข้ารายชื่อครูจากไฟล์ CSV</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-semibold cursor-pointer transition">
+                  <i data-lucide="upload" class="w-4 h-4"></i> นำเข้า CSV
+                  <input type="file" id="csvImportInput" accept=".csv" onchange="handleTeacherCSVImport(event)" class="hidden" />
+                </label>
+                <button onclick="downloadTeacherTemplateCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                  <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> ตัวอย่าง CSV
+                </button>
+                <button onclick="openTeacherModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่มครู/ผู้ใช้
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="relative sm:col-span-2">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="teacherSearchInput" oninput="renderTeachersTable()" type="text" placeholder="ค้นหาชื่อ-นามสกุล, เบอร์โทร, ตำแหน่ง, กลุ่มสาระ..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+              </div>
+              <select id="teacherRoleFilter" onchange="renderTeachersTable()" class="px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">ทุกสิทธิ์การใช้งาน</option>
+                <option value="teacher">ครู (Teacher)</option>
+                <option value="director">ผู้บริหาร (Director)</option>
+                <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                  <tr>
+                    <th class="px-4 py-3 font-semibold">ชื่อ-นามสกุล</th>
+                    <th class="px-4 py-3 font-semibold">เบอร์โทร (Login)</th>
+                    <th class="px-4 py-3 font-semibold">ตำแหน่ง</th>
+                    <th class="px-4 py-3 font-semibold">กลุ่มสาระ</th>
+                    <th class="px-4 py-3 font-semibold text-center">สิทธิ์</th>
+                    <th class="px-4 py-3 font-semibold text-right">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="teachersTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: SCHOOL SETTINGS (ADMIN) -->
+        <section id="sec-school-settings" class="app-section hidden animate-fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-7 max-w-3xl">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 mb-1">ตั้งค่าข้อมูลพื้นฐานสถานศึกษา</h3>
+            <p class="text-xs text-slate-500 mb-6">ข้อมูลนี้จะแสดงบนหน้าแรก แดชบอร์ด และหัวเอกสารพิมพ์ขออนุญาตไปราชการ</p>
+
+            <form onsubmit="saveSchoolSettings(event)" class="space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อโรงเรียน *</label>
+                  <input id="set_school_name" type="text" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้อำนวยการสถานศึกษา *</label>
+                  <input id="set_director_name" type="text" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">ปีงบประมาณ *</label>
+                  <input id="set_fiscal_year" type="text" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Logo Upload (Compressed automatically) -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
+                <label class="block text-xs font-semibold text-slate-700">ตราโรงเรียน (บีบอัดไฟล์ภาพอัตโนมัติก่อนอัปโหลด)</label>
+                <div class="flex items-center gap-4">
+                  <div id="settingsLogoPreview" class="w-16 h-16 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden text-xs text-slate-400 text-center p-1 shrink-0">
+                    ไม่มีรูป
+                  </div>
+                  <div class="space-y-1.5">
+                    <label class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer transition">
+                      <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600"></i> เลือกไฟล์รูปภาพ
+                      <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
+                    </label>
+                    <p id="logoUploadStatus" class="text-[11px] text-slate-500">รองรับ JPG/PNG ระบบจะย่อขนาดและบีบอัดให้อัตโนมัติ</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button type="submit" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="save" class="w-4 h-4"></i> บันทึกข้อมูลโรงเรียน
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav id="mobileBottomNav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] px-2 h-16 flex items-center justify-around"></nav>
+
+    <!-- ==================== MOBILE ADMIN GRID PANEL ==================== -->
+    <div id="adminPanelBackdrop" onclick="closeAdminPanel()" class="hidden md:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px]"></div>
+    <div id="adminGridPanel" class="hidden md:hidden fixed bottom-16 inset-x-3 z-50 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 animate-slide-up">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+          <h4 class="text-sm font-bold text-slate-900">เมนูจัดการหลังบ้าน (Admin)</h4>
+        </div>
+        <button onclick="closeAdminPanel()" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="navigateTo('teachers'); closeAdminPanel();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition">
+          <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+          <span class="text-xs font-semibold text-center">ข้อมูลครู</span>
+        </button>
+        <button onclick="navigateTo('school-settings'); closeAdminPanel();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition">
+          <i data-lucide="building-2" class="w-5 h-5 text-indigo-600"></i>
+          <span class="text-xs font-semibold text-center">ข้อมูลโรงเรียน</span>
+        </button>
+        <button onclick="openRequestForm(); closeAdminPanel();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition">
+          <i data-lucide="file-plus-2" class="w-5 h-5 text-emerald-600"></i>
+          <span class="text-xs font-semibold text-center">สร้างคำขอ</span>
+        </button>
+        <button onclick="exportRequestsCSV(); closeAdminPanel();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition">
+          <i data-lucide="download" class="w-5 h-5 text-amber-600"></i>
+          <span class="text-xs font-semibold text-center">ส่งออก CSV</span>
+        </button>
+        <button onclick="refreshAllData(); closeAdminPanel();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition">
+          <i data-lucide="refresh-cw" class="w-5 h-5 text-slate-600"></i>
+          <span class="text-xs font-semibold text-center">รีเฟรชข้อมูล</span>
+        </button>
+        <button onclick="closeAdminPanel(); openLogoutModal();" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+          <span class="text-xs font-semibold text-center">ออกจากระบบ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-slide-up">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">เข้าสู่ระบบ PR-person</h3>
+            <p class="text-xs text-slate-500">เลือกวิธีการเข้าสู่ระบบตามสิทธิ์ผู้ใช้งาน</p>
+          </div>
+        </div>
+        <button onclick="closeLoginModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl mb-5">
+        <button id="tabBtnPhone" onclick="switchLoginTab('phone')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-xs transition">
+          เบอร์โทรศัพท์ (ครู)
+        </button>
+        <button id="tabBtnCreds" onclick="switchLoginTab('credentials')" class="py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+          ชื่อผู้ใช้ / รหัสผ่าน
+        </button>
+      </div>
+
+      <!-- Tab 1: Phone Only (1 field) -->
+      <form id="loginPhoneForm" onsubmit="handlePhoneLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">กรอกเบอร์โทรศัพท์ที่ลงทะเบียนไว้</label>
+          <div class="relative">
+            <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="loginPhoneInput" type="tel" required placeholder="เช่น 0811111111" class="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          เข้าสู่ระบบด้วยเบอร์โทร
+        </button>
+      </form>
+
+      <!-- Tab 2: Username & Password -->
+      <form id="loginCredsForm" onsubmit="handleCredsLogin(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อผู้ใช้งาน (Username)</label>
+          <input id="loginUsernameInput" type="text" required placeholder="admin หรือ director" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">รหัสผ่าน (Password)</label>
+          <input id="loginPasswordInput" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          เข้าสู่ระบบ
+        </button>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- TEACHER ADD/EDIT MODAL -->
+  <div id="teacherModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 animate-slide-up max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="teacherModalTitle" class="text-lg font-bold text-slate-900">เพิ่มข้อมูลครู / ผู้ใช้งาน</h3>
+        <button onclick="closeTeacherModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveTeacherForm(event)" class="space-y-4">
+        <input type="hidden" id="tm_id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">เบอร์โทร (ใช้ล็อกอิน) *</label>
+            <input id="tm_phone" type="tel" required placeholder="08xxxxxxxx" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">สิทธิ์การใช้งาน *</label>
+            <select id="tm_role" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="teacher">ครู (Teacher)</option>
+              <option value="director">ผู้บริหาร (Director)</option>
+              <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+            <input id="tm_full_name" type="text" required placeholder="เช่น นางสาวสมหญิง รักเรียน" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ตำแหน่ง *</label>
+            <input id="tm_position" type="text" required placeholder="เช่น ครูชำนาญการ" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">กลุ่มสาระการเรียนรู้ *</label>
+            <input id="tm_department" type="text" required placeholder="เช่น วิทยาศาสตร์และเทคโนโลยี" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Username (ไม่บังคับ)</label>
+            <input id="tm_username" type="text" placeholder="สำหรับล็อกอินด้วยรหัส" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input id="tm_password" type="text" value="1234" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeTeacherModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- REQUEST DETAIL / PRINT MODAL -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-100 animate-slide-up max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between no-print">
+        <h3 class="text-base font-bold text-slate-900">รายละเอียดใบขออนุญาตไปราชการ</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> พิมพ์เอกสาร
+          </button>
+          <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="printArea" class="p-6 sm:p-8 overflow-y-auto text-sm leading-relaxed space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- LOGOUT CONFIRMATION MODAL -->
+  <div id="logoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center animate-slide-up">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="log-out" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900 mb-1">ยืนยันการออกจากระบบ</h3>
+      <p class="text-sm text-slate-500 mb-6">คุณต้องการออกจากระบบและกลับไปยังหน้าแรกใช่หรือไม่?</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeLogoutModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">ยกเลิก</button>
+        <button onclick="confirmLogout()" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">ออกจากระบบ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GENERIC DELETE CONFIRM MODAL -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center animate-slide-up">
+      <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="trash-2" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900 mb-1">ยืนยันการลบข้อมูล</h3>
+      <p id="deleteModalMessage" class="text-sm text-slate-500 mb-6">ข้อมูลที่ลบจะไม่สามารถกู้คืนได้</p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeDeleteModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">ยกเลิก</button>
+        <button id="deleteConfirmBtn" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition">ลบข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // ตั้งค่าการเชื่อมต่อ Supabase (ใส่ URL และ Anon Key ของคุณตรงนี้ได้เลย)
+    // =========================================================================
+    const SUPABASE_URL = 'https://zshaplexkufroomdfhmm.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_smWZjAaGXBQda6L8Bexzwg_w_G89Zno';
+
+    // ห้ามใช้ชื่อตัวแปร const supabase เด็ดขาด -> ใช้ sbClient แทน
+    let sbClient = null;
+    let useSupabase = false;
+    let currentUser = null;
+    let currentSection = 'dashboard';
+
+    // Application State
+    let appState = {
+      school: {
+        id: 1,
+        school_name: 'โรงเรียนสุรินทร์พิทยาคม',
+        director_name: 'นายวิชัย พัฒนาการ',
+        fiscal_year: '2569',
+        logo_url: '',
+        report_template_url: '',
+        report_template_name: ''
+      },
+      teachers: [],
+      requests: []
+    };
+
+    // Chart Instances
+    let chartInstances = {
+      landingDept: null,
+      landingStatus: null,
+      dashDept: null,
+      dashVehicle: null
+    };
+
+    const LS_KEYS = {
+      DEMO_DATA: 'pr_demo_data_v1',
+      USER_SESSION: 'pr_user_session_v1'
+    };
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      document.getElementById('heroTodayDate').textContent = formatThaiDate(getTodayISO());
+      initSupabase();
+      await loadAllData();
+
+      // Restore session if available
+      const savedUser = localStorage.getItem(LS_KEYS.USER_SESSION);
+      if (savedUser) {
+        try {
+          currentUser = JSON.parse(savedUser);
+          enterAppShell();
+        } catch {
+          localStorage.removeItem(LS_KEYS.USER_SESSION);
+          showLandingPage();
+        }
+      } else {
+        showLandingPage();
+      }
+    });
+
+    function initSupabase() {
+      const url = (SUPABASE_URL && !SUPABASE_URL.includes('ใส่_')) ? SUPABASE_URL.trim() : '';
+      const key = (SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('ใส่_')) ? SUPABASE_ANON_KEY.trim() : '';
+
+      if (url && key && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          sbClient = window.supabase.createClient(url, key);
+          useSupabase = true;
+        } catch (err) {
+          console.error('Supabase init error:', err);
+          sbClient = null;
+          useSupabase = false;
+        }
+      } else {
+        sbClient = null;
+        useSupabase = false;
+      }
+      updateDbBadges();
+    }
+
+    function updateDbBadges() {
+      const badges = [document.getElementById('landingDbBadge'), document.getElementById('appDbBadge')];
+      badges.forEach(el => {
+        if (!el) return;
+        if (useSupabase) {
+          el.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>ออนไลน์ (Supabase)</span>';
+        } else {
+          el.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>โหมดทดลอง (Local)</span>';
+        }
+      });
+    }
+
+    // ==================== DEMO DATA & DATA LAYER ====================
+    function getDefaultDemoData() {
+      const today = getTodayISO();
+      const tmr = addDaysISO(today, 1);
+      const twoDays = addDaysISO(today, 2);
+      const t1 = '11111111-1111-1111-1111-111111111111';
+      const t2 = '22222222-2222-2222-2222-222222222222';
+      const t3 = '33333333-3333-3333-3333-333333333333';
+      const t4 = '44444444-4444-4444-4444-444444444444';
+      const t5 = '55555555-5555-5555-5555-555555555555';
+
+      return {
+        school: {
+          id: 1,
+          school_name: 'โรงเรียนสุรินทร์พิทยาคม',
+          director_name: 'นายวิชัย พัฒนาการ',
+          fiscal_year: '2569',
+          logo_url: '',
+          report_template_url: '',
+          report_template_name: ''
+        },
+        teachers: [
+          { id: t1, phone: '0800000001', username: 'admin', password: 'admin1234', full_name: 'นายธนกฤต แอดมินระบบ', position: 'นักวิชาการคอมพิวเตอร์', department: 'งานเทคโนโลยีสารสนเทศ', role: 'admin' },
+          { id: t2, phone: '0800000002', username: 'director', password: 'dir1234', full_name: 'นายวิชัย พัฒนาการ', position: 'ผู้อำนวยการสถานศึกษา', department: 'ผู้บริหารสถานศึกษา', role: 'director' },
+          { id: t3, phone: '0811111111', username: 'somying', password: '1234', full_name: 'นางสาวสมหญิง รักเรียน', position: 'ครูชำนาญการพิเศษ', department: 'วิทยาศาสตร์และเทคโนโลยี', role: 'teacher' },
+          { id: t4, phone: '0822222222', username: 'somchai', password: '1234', full_name: 'นายสมชาย มุ่งมั่น', position: 'ครูชำนาญการ', department: 'คณิตศาสตร์', role: 'teacher' },
+          { id: t5, phone: '0833333333', username: 'manee', password: '1234', full_name: 'นางมณี ศรีสุวรรณ', position: 'ครู', department: 'ภาษาไทย', role: 'teacher' }
+        ],
+        requests: [
+          {
+            id: crypto.randomUUID(),
+            request_date: today,
+            teacher_id: t3,
+            requester_name: 'นางสาวสมหญิง รักเรียน',
+            requester_position: 'ครูชำนาญการพิเศษ',
+            requester_department: 'วิทยาศาสตร์และเทคโนโลยี',
+            companions: ['นายสมชาย มุ่งมั่น'],
+            source_agency: 'สพม.สุรินทร์',
+            doc_number: 'ศธ 04296/1045',
+            doc_date: today,
+            subject: 'ประชุมเชิงปฏิบัติการพัฒนาหลักสูตรฐานสมรรถนะและ AI เพื่อการศึกษา',
+            location: 'ห้องประชุมคชสาร สพม.สุรินทร์',
+            depart_from: 'สำนักงาน',
+            depart_date: today,
+            depart_time: '08:00',
+            return_to: 'สำนักงาน',
+            return_date: tmr,
+            return_time: '16:30',
+            total_days: 2,
+            substitute_teacher: 'นางมณี ศรีสุวรรณ',
+            vehicle_type: 'private_car',
+            vehicle_plate: 'กข 4589 สุรินทร์',
+            round_trip_km: 120,
+            fuel_cost: 480,
+            registration_fee: 0,
+            allowance_fee: 480,
+            accommodation_nights: 1,
+            accommodation_fee: 1200,
+            total_cost: 2160,
+            status: 'อนุมัติ'
+          },
+          {
+            id: crypto.randomUUID(),
+            request_date: today,
+            teacher_id: t4,
+            requester_name: 'นายสมชาย มุ่งมั่น',
+            requester_position: 'ครูชำนาญการ',
+            requester_department: 'คณิตศาสตร์',
+            companions: [],
+            source_agency: 'สพฐ. กระทรวงศึกษาธิการ',
+            doc_number: 'ศธ 04006/ว 218',
+            doc_date: today,
+            subject: 'นำนักเรียนเข้าร่วมแข่งขันทักษะทางวิชาการ ระดับเขตพื้นที่',
+            location: 'โรงเรียนสิรินธร จังหวัดสุรินทร์',
+            depart_from: 'สำนักงาน',
+            depart_date: today,
+            depart_time: '07:30',
+            return_to: 'สำนักงาน',
+            return_date: today,
+            return_time: '17:00',
+            total_days: 1,
+            substitute_teacher: 'นางสาวสมหญิง รักเรียน',
+            vehicle_type: 'school_car',
+            vehicle_plate: '',
+            round_trip_km: 0,
+            fuel_cost: 0,
+            registration_fee: 500,
+            allowance_fee: 240,
+            accommodation_nights: 0,
+            accommodation_fee: 0,
+            total_cost: 740,
+            status: 'รอดำเนินการ'
+          },
+          {
+            id: crypto.randomUUID(),
+            request_date: today,
+            teacher_id: t5,
+            requester_name: 'นางมณี ศรีสุวรรณ',
+            requester_position: 'ครู',
+            requester_department: 'ภาษาไทย',
+            companions: [],
+            source_agency: 'มหาวิทยาลัยราชภัฏสุรินทร์',
+            doc_number: 'อว 0624/892',
+            doc_date: today,
+            subject: 'อบรมการวัดและประเมินผลการเรียนรู้ภาษาไทยยุคดิจิทัล',
+            location: 'หอประชุมช้างเผือก มรภ.สุรินทร์',
+            depart_from: 'บ้านพัก',
+            depart_date: tmr,
+            depart_time: '08:30',
+            return_to: 'บ้านพัก',
+            return_date: twoDays,
+            return_time: '16:00',
+            total_days: 2,
+            substitute_teacher: 'นายสมชาย มุ่งมั่น',
+            vehicle_type: 'private_car',
+            vehicle_plate: 'ขค 1290 สุรินทร์',
+            round_trip_km: 85,
+            fuel_cost: 340,
+            registration_fee: 1000,
+            allowance_fee: 480,
+            accommodation_nights: 1,
+            accommodation_fee: 1000,
+            total_cost: 2820,
+            status: 'อนุมัติ'
+          }
+        ]
+      };
+    }
+
+    function saveDemoToStorage() {
+      localStorage.setItem(LS_KEYS.DEMO_DATA, JSON.stringify(appState));
+    }
+
+    async function loadAllData() {
+      showLoader('กำลังโหลดข้อมูล...');
+      try {
+        if (useSupabase && sbClient) {
+          const [schoolRes, teachersRes, reqRes] = await Promise.all([
+            sbClient.from('pr_school_settings').select('*').eq('id', 1).maybeSingle(),
+            sbClient.from('pr_teachers').select('*').order('full_name', { ascending: true }),
+            sbClient.from('pr_requests').select('*').order('created_at', { ascending: false })
+          ]);
+
+          if (schoolRes.error) throw schoolRes.error;
+          if (teachersRes.error) throw teachersRes.error;
+          if (reqRes.error) throw reqRes.error;
+
+          if (schoolRes.data) appState.school = schoolRes.data;
+          appState.teachers = teachersRes.data || [];
+          appState.requests = reqRes.data || [];
+        } else {
+          const raw = localStorage.getItem(LS_KEYS.DEMO_DATA);
+          if (raw) {
+            appState = JSON.parse(raw);
+          } else {
+            appState = getDefaultDemoData();
+            saveDemoToStorage();
+          }
+        }
+        applySchoolBranding();
+        renderLandingStatsAndCharts();
+        if (currentUser) {
+          renderDashboard();
+          renderRequestsTable();
+          renderTeachersTable();
+          populateSchoolSettingsForm();
+        }
+      } catch (err) {
+        console.error('Load data error:', err);
+        showToast('ไม่สามารถดึงข้อมูลจาก Supabase ได้: ' + (err.message || err), 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function refreshAllData() {
+      await loadAllData();
+      showToast('อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว', 'success');
+    }
+
+    // ==================== BRANDING & IMAGE ERROR HANDLING ====================
+    function applySchoolBranding() {
+      const s = appState.school || {};
+      document.getElementById('landingSchoolSubtitle').textContent = s.school_name || 'ระบบขออนุญาตไปราชการสถานศึกษา';
+      document.getElementById('heroSchoolTitle').textContent = s.school_name || 'ระบบขออนุญาตไปราชการสถานศึกษา';
+      document.getElementById('heroDirectorName').textContent = s.director_name || '-';
+      document.getElementById('heroFiscalYear').textContent = s.fiscal_year || '2569';
+      //document.getElementById('footerYear').textContent = s.fiscal_year || '2569';
+      document.getElementById('sidebarSchoolName').textContent = s.school_name || 'ระบบขอไปราชการ';
+
+      const renderLogo = (containerId) => {
+        const wrap = document.getElementById(containerId);
+        if (!wrap) return;
+        if (s.logo_url) {
+          wrap.innerHTML = `<img src="${escapeHTML(s.logo_url)}" alt="โลโก้โรงเรียน" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] font-bold text-white px-1 text-center\\'>โหลดรูปไม่ได้</span>'" />`;
+        } else {
+          wrap.innerHTML = `<i data-lucide="briefcase" class="w-5 h-5"></i>`;
+        }
+      };
+      renderLogo('landingLogoWrap');
+      renderLogo('sidebarLogoWrap');
+      lucide.createIcons();
+    }
+
+    // ==================== VIEW SWITCHING (NO RELOAD) ====================
+    function showLandingPage() {
+      document.getElementById('landingView').classList.remove('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      renderLandingStatsAndCharts();
+      lucide.createIcons();
+    }
+
+    function enterAppShell() {
+      document.getElementById('landingView').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      // Update User Profile in Sidebar
+      document.getElementById('sidebarUserName').textContent = currentUser.full_name;
+      document.getElementById('sidebarUserInitial').textContent = (currentUser.full_name || 'U').charAt(0);
+      const roleLabels = { admin: 'Admin (ผู้ดูแลระบบ)', director: 'ผู้บริหาร', teacher: 'ครูผู้สอน' };
+      document.getElementById('sidebarRoleBadge').textContent = roleLabels[currentUser.role] || currentUser.role;
+
+      buildNavigationMenus();
+      populateSchoolSettingsForm();
+      navigateTo('dashboard');
+    }
+
+    function buildNavigationMenus() {
+      const role = currentUser.role;
+      const desktopNav = document.getElementById('desktopNavMenu');
+      const mobileNav = document.getElementById('mobileBottomNav');
+
+      const items = [
+        { id: 'dashboard', label: 'ภาพรวมแดชบอร์ด', icon: 'layout-dashboard', roles: ['admin', 'director', 'teacher'] },
+        { id: 'requests', label: role === 'teacher' ? 'รายการขอของฉัน' : 'รายการไปราชการทั้งหมด', icon: 'file-text', roles: ['admin', 'director', 'teacher'] },
+        { id: 'request-form', label: 'ยื่นขอไปราชการ', icon: 'file-plus-2', roles: ['admin', 'teacher'] },
+        { id: 'teachers', label: 'จัดการข้อมูลครู', icon: 'users', roles: ['admin'] },
+        { id: 'school-settings', label: 'ตั้งค่าข้อมูลโรงเรียน', icon: 'building-2', roles: ['admin'] }
+      ];
+
+      desktopNav.innerHTML = items
+        .filter(i => i.roles.includes(role))
+        .map(i => `
+          <button onclick="handleNavClick('${i.id}')" data-nav="${i.id}" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <i data-lucide="${i.icon}" class="w-4 h-4"></i>
+            <span>${i.label}</span>
+          </button>
+        `).join('');
+
+      // Mobile Bottom Navigation
+      if (role === 'admin') {
+        mobileNav.innerHTML = `
+          <button onclick="handleNavClick('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold w-16">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>ภาพรวม</span>
+          </button>
+          <button onclick="handleNavClick('requests')" data-mnav="requests" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold w-16">
+            <i data-lucide="file-text" class="w-5 h-5"></i><span>รายการ</span>
+          </button>
+          <button onclick="toggleAdminPanel()" class="flex flex-col items-center justify-center -mt-5 w-14 h-14 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 active:scale-95 transition">
+            <i data-lucide="layout-grid" class="w-6 h-6"></i>
+          </button>
+          <button onclick="handleNavClick('teachers')" data-mnav="teachers" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold w-16">
+            <i data-lucide="users" class="w-5 h-5"></i><span>ข้อมูลครู</span>
+          </button>
+          <button onclick="handleNavClick('school-settings')" data-mnav="school-settings" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold w-16">
+            <i data-lucide="settings" class="w-5 h-5"></i><span>ตั้งค่า</span>
+          </button>
+        `;
+      } else if (role === 'teacher') {
+        mobileNav.innerHTML = `
+          <button onclick="handleNavClick('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold flex-1">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>ภาพรวม</span>
+          </button>
+          <button onclick="handleNavClick('request-form')" data-mnav="request-form" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-indigo-600 text-[11px] font-semibold flex-1">
+            <i data-lucide="plus-circle" class="w-6 h-6"></i><span>ขอไปราชการ</span>
+          </button>
+          <button onclick="handleNavClick('requests')" data-mnav="requests" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold flex-1">
+            <i data-lucide="file-text" class="w-5 h-5"></i><span>รายการของฉัน</span>
+          </button>
+        `;
+      } else {
+        // Director
+        mobileNav.innerHTML = `
+          <button onclick="handleNavClick('dashboard')" data-mnav="dashboard" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold flex-1">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>แดชบอร์ด</span>
+          </button>
+          <button onclick="handleNavClick('requests')" data-mnav="requests" class="mnav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 text-[11px] font-semibold flex-1">
+            <i data-lucide="file-text" class="w-5 h-5"></i><span>รายการไปราชการ</span>
+          </button>
+          <button onclick="openLogoutModal()" class="flex flex-col items-center justify-center gap-0.5 text-red-500 text-[11px] font-semibold flex-1">
+            <i data-lucide="log-out" class="w-5 h-5"></i><span>ออกจากระบบ</span>
+          </button>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function handleNavClick(sectionId) {
+      if (sectionId === 'request-form') {
+        openRequestForm();
+      } else {
+        navigateTo(sectionId);
+      }
+    }
+
+    function navigateTo(sectionId) {
+      currentSection = sectionId;
+      document.querySelectorAll('.app-section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('sec-' + sectionId);
+      if (target) target.classList.remove('hidden');
+
+      // Highlight desktop nav
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === sectionId;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 transition'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+      });
+
+      // Highlight mobile nav
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.mnav === sectionId;
+        btn.classList.toggle('text-indigo-600', active);
+        btn.classList.toggle('text-slate-500', !active);
+      });
+
+      const titles = {
+        dashboard: ['ภาพรวมแดชบอร์ด', 'สรุปสถิติการขออนุญาตไปราชการและงบประมาณ'],
+        requests: ['รายการขออนุญาตไปราชการ', 'ตรวจสอบ ค้นหา พิมพ์เอกสาร และส่งออกรายงาน'],
+        'request-form': ['แบบฟอร์มขออนุญาตไปราชการ', 'กรอกข้อมูลครบ 4 ส่วนพร้อมคำนวณอัตโนมัติ'],
+        teachers: ['จัดการข้อมูลครู', 'บริหารจัดการรายชื่อบุคลากรและสิทธิ์ผู้ใช้งาน'],
+        'school-settings': ['ตั้งค่าข้อมูลพื้นฐานโรงเรียน', 'ชื่อโรงเรียน ผู้อำนวยการ ปีงบประมาณ และแม่แบบเอกสาร']
+      };
+      if (titles[sectionId]) {
+        document.getElementById('pageTitle').textContent = titles[sectionId][0];
+        document.getElementById('pageSubtitle').textContent = titles[sectionId][1];
+      }
+
+      if (sectionId === 'dashboard') renderDashboard();
+      if (sectionId === 'requests') renderRequestsTable();
+      if (sectionId === 'teachers') renderTeachersTable();
+      if (sectionId === 'school-settings') populateSchoolSettingsForm();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function toggleAdminPanel() {
+      const panel = document.getElementById('adminGridPanel');
+      const backdrop = document.getElementById('adminPanelBackdrop');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      backdrop.classList.toggle('hidden', !isHidden);
+      lucide.createIcons();
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('adminGridPanel').classList.add('hidden');
+      document.getElementById('adminPanelBackdrop').classList.add('hidden');
+    }
+
+    // ==================== CUSTOM LOGIN / LOGOUT ====================
+    function openLoginModal(tab = 'phone') {
+      document.getElementById('loginModal').classList.remove('hidden');
+      switchLoginTab(tab);
+      lucide.createIcons();
+    }
+
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    function switchLoginTab(tab) {
+      const isPhone = tab === 'phone';
+      document.getElementById('loginPhoneForm').classList.toggle('hidden', !isPhone);
+      document.getElementById('loginCredsForm').classList.toggle('hidden', isPhone);
+
+      document.getElementById('tabBtnPhone').className = isPhone
+        ? 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-xs transition'
+        : 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+
+      document.getElementById('tabBtnCreds').className = !isPhone
+        ? 'py-2 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-xs transition'
+        : 'py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+    }
+
+    function handlePhoneLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('loginPhoneInput').value.trim().replace(/[-\s]/g, '');
+      const user = appState.teachers.find(t => (t.phone || '').replace(/[-\s]/g, '') === phone);
+      if (!user) {
+        openNotFoundModal();
+        return;
+      }
+      completeLogin(user);
+    }
+
+    function handleCredsLogin(e) {
+      e.preventDefault();
+      const uname = document.getElementById('loginUsernameInput').value.trim();
+      const pwd = document.getElementById('loginPasswordInput').value;
+      const user = appState.teachers.find(t => t.username === uname && t.password === pwd);
+      if (!user) {
+        showToast('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง', 'error');
+        return;
+      }
+      completeLogin(user);
+    }
+
+  
+
+    function completeLogin(user) {
+      currentUser = user;
+      localStorage.setItem(LS_KEYS.USER_SESSION, JSON.stringify(user));
+      document.getElementById('loginPhoneInput').value = '';
+      document.getElementById('loginUsernameInput').value = '';
+      document.getElementById('loginPasswordInput').value = '';
+      closeLoginModal();
+      enterAppShell();
+      showToast(`ยินดีต้อนรับ ${user.full_name}`, 'success');
+    }
+
+    function openLogoutModal() {
+      document.getElementById('logoutModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeLogoutModal() {
+      document.getElementById('logoutModal').classList.add('hidden');
+    }
+
+    function confirmLogout() {
+      closeLogoutModal();
+      closeAdminPanel();
+      currentUser = null;
+      localStorage.removeItem(LS_KEYS.USER_SESSION);
+      // Reset inputs & return to Landing Page without reload
+      document.getElementById('reqSearchInput').value = '';
+      document.getElementById('reqFilterStatus').value = '';
+      document.getElementById('reqFilterVehicle').value = '';
+      showLandingPage();
+      showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+    }
+
+    // ==================== STATS & CHARTS ====================
+    function getVisibleRequests() {
+      if (!currentUser) return appState.requests;
+      if (currentUser.role === 'teacher') {
+        return appState.requests.filter(r => r.teacher_id === currentUser.id || r.requester_name === currentUser.full_name);
+      }
+      return appState.requests;
+    }
+
+    function countTodayRequests(list) {
+      const today = getTodayISO();
+      return list.filter(r => r.depart_date <= today && r.return_date >= today).length;
+    }
+
+    function renderLandingStatsAndCharts() {
+      const teachersCount = appState.teachers.length;
+      const todayCount = countTodayRequests(appState.requests);
+      const totalCount = appState.requests.length;
+
+      document.getElementById('landingStatTeachers').textContent = teachersCount.toLocaleString();
+      document.getElementById('landingStatToday').textContent = todayCount.toLocaleString();
+      document.getElementById('landingStatTotal').textContent = totalCount.toLocaleString();
+
+      // Dept Chart
+      const deptMap = {};
+      appState.requests.forEach(r => {
+        const d = r.requester_department || 'อื่นๆ';
+        deptMap[d] = (deptMap[d] || 0) + 1;
+      });
+      renderBarChart('landingDeptChart', 'landingDept', Object.keys(deptMap), Object.values(deptMap), 'จำนวนครั้ง');
+
+      // Status Chart
+      const statusCounts = ['อนุมัติ', 'รอดำเนินการ', 'ไม่อนุมัติ'].map(st =>
+        appState.requests.filter(r => r.status === st).length
+      );
+      renderDoughnutChart('landingStatusChart', 'landingStatus', ['อนุมัติ', 'รอดำเนินการ', 'ไม่อนุมัติ'], statusCounts, ['#10b981', '#f59e0b', '#ef4444']);
+    }
+
+    function renderDashboard() {
+      const visibleReqs = getVisibleRequests();
+      const totalBudget = visibleReqs.reduce((sum, r) => sum + Number(r.total_cost || 0), 0);
+
+      document.getElementById('dashStatTeachers').textContent = appState.teachers.length.toLocaleString();
+      document.getElementById('dashStatToday').textContent = countTodayRequests(visibleReqs).toLocaleString();
+      document.getElementById('dashStatTotal').textContent = visibleReqs.length.toLocaleString();
+      document.getElementById('dashStatBudget').textContent = totalBudget.toLocaleString('th-TH');
+
+      // Hide quick create banner for director
+      document.getElementById('dashQuickAction').classList.toggle('hidden', currentUser.role === 'director');
+
+      // Dept Chart
+      const deptMap = {};
+      visibleReqs.forEach(r => {
+        const d = r.requester_department || 'อื่นๆ';
+        deptMap[d] = (deptMap[d] || 0) + 1;
+      });
+      renderBarChart('dashDeptChart', 'dashDept', Object.keys(deptMap), Object.values(deptMap), 'จำนวนคำขอ');
+
+      // Vehicle Chart
+      const schoolCar = visibleReqs.filter(r => r.vehicle_type === 'school_car').length;
+      const privateCar = visibleReqs.filter(r => r.vehicle_type === 'private_car').length;
+      renderDoughnutChart('dashVehicleChart', 'dashVehicle', ['รถโรงเรียน', 'รถส่วนตัว'], [schoolCar, privateCar], ['#4f46e5', '#0ea5e9']);
+
+      // Recent Table
+      const tbody = document.getElementById('dashRecentTableBody');
+      const recent = visibleReqs.slice(0, 6);
+      if (recent.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ยังไม่มีรายการขอไปราชการ</td></tr>`;
+      } else {
+        tbody.innerHTML = recent.map(r => `
+          <tr class="hover:bg-slate-50/80 transition cursor-pointer" onclick="openDetailModal('${r.id}')">
+            <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">${formatThaiDate(r.depart_date)}</td>
+            <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(r.requester_name)}</td>
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-800 line-clamp-1">${escapeHTML(r.subject)}</div>
+              <div class="text-xs text-slate-500 line-clamp-1">${escapeHTML(r.location)}</div>
+            </td>
+            <td class="px-4 py-3 text-right font-semibold text-slate-700 whitespace-nowrap">${Number(r.total_cost || 0).toLocaleString('th-TH')} ฿</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">${renderStatusBadge(r.status)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function renderBarChart(canvasId, key, labels, data, labelName) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      if (chartInstances[key]) chartInstances[key].destroy();
+      chartInstances[key] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['ยังไม่มีข้อมูล'],
+          datasets: [{
+            label: labelName,
+            data: data.length ? data : [0],
+            backgroundColor: '#4f46e5',
+            borderRadius: 8,
+            maxBarThickness: 38
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1, font: { family: 'Sarabun' } }, grid: { color: '#f1f5f9' } },
+            x: { ticks: { font: { family: 'Sarabun', size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderDoughnutChart(canvasId, key, labels, data, colors) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      if (chartInstances[key]) chartInstances[key].destroy();
+      chartInstances[key] = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data, backgroundColor: colors, borderWidth: 0, hoverOffset: 6 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Sarabun', size: 12 }, padding: 14, usePointStyle: true } }
+          }
+        }
+      });
+    }
+
+    // ==================== REQUESTS TABLE & CRUD ====================
+    function renderRequestsTable() {
+      const role = currentUser.role;
+      document.getElementById('btnAddRequestTop').classList.toggle('hidden', role === 'director');
+      document.getElementById('reqListTitle').textContent = role === 'teacher' ? 'รายการขอไปราชการของฉัน' : 'รายการขออนุญาตไปราชการทั้งหมด';
+
+      const q = (document.getElementById('reqSearchInput').value || '').toLowerCase();
+      const st = document.getElementById('reqFilterStatus').value;
+      const vh = document.getElementById('reqFilterVehicle').value;
+
+      const filtered = getVisibleRequests().filter(r => {
+        const matchQ = !q ||
+          (r.requester_name || '').toLowerCase().includes(q) ||
+          (r.subject || '').toLowerCase().includes(q) ||
+          (r.location || '').toLowerCase().includes(q) ||
+          (r.doc_number || '').toLowerCase().includes(q);
+        const matchSt = !st || r.status === st;
+        const matchVh = !vh || r.vehicle_type === vh;
+        return matchQ && matchSt && matchVh;
+      });
+
+      const tbody = document.getElementById('requestsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">ไม่พบรายการขอไปราชการตามเงื่อนไขที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(r => {
+        const canEdit = role === 'admin' || (role === 'teacher' && (r.teacher_id === currentUser.id || r.requester_name === currentUser.full_name));
+        const canChangeStatus = role === 'admin';
+        const vehicleText = r.vehicle_type === 'private_car'
+          ? `<span class="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">รถส่วนตัว</span>`
+          : `<span class="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">รถโรงเรียน</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="px-4 py-3 whitespace-nowrap text-xs">
+              <div class="font-semibold text-slate-800">${formatThaiDate(r.depart_date)}</div>
+              <div class="text-slate-500">ถึง ${formatThaiDate(r.return_date)} (${r.total_days} วัน)</div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="font-semibold text-slate-900">${escapeHTML(r.requester_name)}</div>
+              <div class="text-xs text-slate-500">${escapeHTML(r.requester_department)}</div>
+            </td>
+            <td class="px-4 py-3 max-w-xs">
+              <div class="font-medium text-slate-800 line-clamp-1">${escapeHTML(r.subject)}</div>
+              <div class="text-xs text-slate-500 line-clamp-1">${escapeHTML(r.source_agency)} • ${escapeHTML(r.doc_number)}</div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">${vehicleText}</td>
+            <td class="px-4 py-3 text-right font-bold text-slate-800 whitespace-nowrap">${Number(r.total_cost || 0).toLocaleString('th-TH')}</td>
+            <td class="px-4 py-3 text-center whitespace-nowrap">
+              ${canChangeStatus ? `
+                <select onchange="updateRequestStatus('${r.id}', this.value)" class="text-xs font-semibold rounded-lg border border-slate-200 px-2 py-1 bg-white focus:ring-2 focus:ring-indigo-500">
+                  <option value="รอดำเนินการ" ${r.status === 'รอดำเนินการ' ? 'selected' : ''}>รอดำเนินการ</option>
+                  <option value="อนุมัติ" ${r.status === 'อนุมัติ' ? 'selected' : ''}>อนุมัติ</option>
+                  <option value="ไม่อนุมัติ" ${r.status === 'ไม่อนุมัติ' ? 'selected' : ''}>ไม่อนุมัติ</option>
+                </select>
+              ` : renderStatusBadge(r.status)}
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button onclick="openDetailModal('${r.id}')" title="ดูรายละเอียด/พิมพ์" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+                ${canEdit ? `
+                  <button onclick="openRequestForm('${r.id}')" title="แก้ไข" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button onclick="confirmDeleteRequest('${r.id}')" title="ลบ" class="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function openRequestForm(editId = null) {
+      // Populate substitute teacher dropdown
+      const subSelect = document.getElementById('rf_substitute_teacher');
+      subSelect.innerHTML = `<option value="">-- ไม่ระบุผู้รับผิดชอบแทน --</option>` +
+        appState.teachers.map(t => `<option value="${escapeHTML(t.full_name)}">${escapeHTML(t.full_name)} (${escapeHTML(t.department)})</option>`).join('');
+
+      document.getElementById('companionsContainer').innerHTML = '';
+      document.getElementById('allowancePerPersonContainer').innerHTML = ''; // 👈 เพิ่มบรรทัดนี้
+
+      if (editId) {
+        const req = appState.requests.find(r => r.id === editId);
+        if (!req) return;
+        document.getElementById('reqFormHeading').textContent = 'แก้ไขคำขออนุญาตไปราชการ';
+        document.getElementById('rf_id').value = req.id;
+        document.getElementById('rf_request_date').value = req.request_date;
+        document.getElementById('rf_requester_name').value = req.requester_name;
+        document.getElementById('rf_requester_position').value = req.requester_position;
+        document.getElementById('rf_requester_department').value = req.requester_department;
+
+        (Array.isArray(req.companions) ? req.companions : []).forEach(c => addCompanionRow(c));
+
+        document.getElementById('rf_source_agency').value = req.source_agency || '';
+        document.getElementById('rf_doc_number').value = req.doc_number || '';
+        document.getElementById('rf_doc_date').value = req.doc_date || getTodayISO();
+        document.getElementById('rf_subject').value = req.subject || '';
+        document.getElementById('rf_location').value = req.location || '';
+
+        document.getElementById('rf_depart_from').value = req.depart_from || 'สำนักงาน';
+        document.getElementById('rf_depart_date').value = req.depart_date;
+        document.getElementById('rf_depart_time').value = req.depart_time || '08:00';
+        document.getElementById('rf_return_to').value = req.return_to || 'สำนักงาน';
+        document.getElementById('rf_return_date').value = req.return_date;
+        document.getElementById('rf_return_time').value = req.return_time || '16:30';
+        document.getElementById('rf_substitute_teacher').value = req.substitute_teacher || '';
+
+        const vRadio = document.querySelector(`input[name="rf_vehicle_type"][value="${req.vehicle_type || 'school_car'}"]`);
+        if (vRadio) vRadio.checked = true;
+        document.getElementById('rf_vehicle_plate').value = req.vehicle_plate || '';
+        document.getElementById('rf_round_trip_km').value = req.round_trip_km || 0;
+        document.getElementById('rf_registration_fee').value = req.registration_fee || 0;
+        document.getElementById('rf_allowance_fee').value = req.allowance_fee || 0;
+        document.getElementById('rf_accommodation_nights').value = req.accommodation_nights || 0;
+        document.getElementById('rf_accommodation_fee').value = req.accommodation_fee || 0;
+      } else {
+        document.getElementById('officialRequestForm').reset();
+        document.getElementById('reqFormHeading').textContent = 'แบบฟอร์มขออนุญาตไปราชการ';
+        document.getElementById('rf_id').value = '';
+        const today = getTodayISO();
+        document.getElementById('rf_request_date').value = today;
+        document.getElementById('rf_doc_date').value = today;
+        document.getElementById('rf_depart_date').value = today;
+        document.getElementById('rf_return_date').value = today;
+
+        // Auto-fill from logged-in user
+        document.getElementById('rf_requester_name').value = currentUser.full_name;
+        document.getElementById('rf_requester_position').value = currentUser.position || '';
+        document.getElementById('rf_requester_department').value = currentUser.department || '';
+      }
+	  
+	  // โหลดรายละเอียดเบี้ยเลี้ยงรายบุคคล (กรณีแก้ไข หรือสร้างใหม่)
+      if (editId) {
+        const req = appState.requests.find(r => r.id === editId);
+        const savedAllowance = (Array.isArray(req?.allowance_details) && req.allowance_details.length)
+          ? req.allowance_details
+          : [{ name: req.requester_name, amount: Number(req.allowance_fee || 0) }];
+        renderAllowancePerPerson(savedAllowance);
+      } else {
+        renderAllowancePerPerson([]);
+      }
+
+      toggleVehicleFields();
+      calculateDays();
+      calculateCosts();
+      navigateTo('request-form');
+    }
+
+    function addCompanionRow(val = '') {
+      const container = document.getElementById('companionsContainer');
+      const div = document.createElement('div');
+      div.className = 'flex items-center gap-2';
+      div.innerHTML = `
+        <input type="text" list="teachersDatalist" value="${escapeHTML(val)}" oninput="renderAllowancePerPerson()" placeholder="พิมพ์หรือเลือกชื่อผู้ร่วมเดินทาง" class="companion-input flex-1 px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        <button type="button" onclick="this.parentElement.remove(); renderAllowancePerPerson();" class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      `;
+      container.appendChild(div);
+
+      if (!document.getElementById('teachersDatalist')) {
+        const dl = document.createElement('datalist');
+        dl.id = 'teachersDatalist';
+        document.body.appendChild(dl);
+      }
+      document.getElementById('teachersDatalist').innerHTML = appState.teachers
+        .map(t => `<option value="${escapeHTML(t.full_name)}"></option>`).join('');
+      lucide.createIcons();
+      renderAllowancePerPerson();
+    }
+
+    // สร้างช่องกรอกเบี้ยเลี้ยงแยกตามรายชื่อทุกคน (ผู้ขอ + ผู้ร่วมเดินทาง)
+    function renderAllowancePerPerson(savedDetails = null) {
+      const container = document.getElementById('allowancePerPersonContainer');
+      if (!container) return;
+
+      // เก็บค่าเดิมที่พิมพ์ค้างไว้ก่อนสร้างใหม่ เพื่อไม่ให้ตัวเลขหายเวลาเพิ่ม/แก้ชื่อผู้ร่วมเดินทาง
+      const currentValues = {};
+      if (Array.isArray(savedDetails)) {
+        savedDetails.forEach(item => {
+          if (item.name) currentValues[item.name] = Number(item.amount || 0);
+        });
+      } else {
+        container.querySelectorAll('.person-allowance-input').forEach(inp => {
+          currentValues[inp.dataset.personName] = Number(inp.value || 0);
+        });
+      }
+
+      // รวบรวมรายชื่อทั้งหมด: คนแรกคือผู้ขอไปราชการ ตามด้วยผู้ร่วมเดินทาง
+      const requesterName = (document.getElementById('rf_requester_name').value || '').trim();
+      const companions = Array.from(document.querySelectorAll('.companion-input'))
+        .map(i => i.value.trim())
+        .filter(Boolean);
+
+      const allPeople = [];
+      if (requesterName) allPeople.push({ name: requesterName, isRequester: true });
+      companions.forEach(name => allPeople.push({ name, isRequester: false }));
+
+      container.innerHTML = allPeople.map((p, idx) => {
+        const val = currentValues[p.name] !== undefined ? currentValues[p.name] : 0;
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200/80">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="text-sm font-semibold text-slate-800 truncate">${escapeHTML(p.name)}</span>
+              ${p.isRequester ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">ผู้ขอ</span>' : ''}
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input type="number" min="0" step="1" value="${val}" data-person-name="${escapeHTML(p.name)}" oninput="calculateCosts()" class="person-allowance-input w-28 sm:w-32 px-3 py-1.5 text-sm text-right font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              <span class="text-xs text-slate-500">บาท</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      calculateCosts();
+    }
+
+    function calculateDays() {
+      const d1 = document.getElementById('rf_depart_date').value;
+      const d2 = document.getElementById('rf_return_date').value;
+      if (d1 && d2) {
+        const diff = Math.round((new Date(d2) - new Date(d1)) / (1000 * 60 * 60 * 24)) + 1;
+        document.getElementById('rf_total_days').value = diff > 0 ? diff : 1;
+      }
+    }
+
+    function toggleVehicleFields() {
+      const type = document.querySelector('input[name="rf_vehicle_type"]:checked')?.value || 'school_car';
+      const box = document.getElementById('privateCarFields');
+      const plate = document.getElementById('rf_vehicle_plate');
+
+      if (type === 'private_car') {
+        box.classList.remove('hidden');
+        plate.required = true;
+      } else {
+        box.classList.add('hidden');
+        plate.required = false;
+        document.getElementById('rf_round_trip_km').value = 0;
+        document.getElementById('rf_fuel_cost').value = 0;
+      }
+      calculateCosts();
+    }
+
+    function calculateCosts() {
+      const type = document.querySelector('input[name="rf_vehicle_type"]:checked')?.value || 'school_car';
+      const km = type === 'private_car' ? Number(document.getElementById('rf_round_trip_km').value || 0) : 0;
+      const fuel = km * 4;
+      document.getElementById('rf_fuel_cost').value = fuel;
+
+      // รวมค่าเบี้ยเลี้ยงจากทุกคน
+      let allow = 0;
+      document.querySelectorAll('.person-allowance-input').forEach(inp => {
+        allow += Number(inp.value || 0);
+      });
+      document.getElementById('rf_allowance_fee').value = allow;
+      const sumBadge = document.getElementById('rf_allowance_sum_badge');
+      if (sumBadge) sumBadge.textContent = allow.toLocaleString('th-TH');
+
+      const reg = Number(document.getElementById('rf_registration_fee').value || 0);
+      const accom = Number(document.getElementById('rf_accommodation_fee').value || 0);
+      const total = fuel + reg + allow + accom;
+
+      document.getElementById('rf_total_cost').value = total;
+      document.getElementById('rf_total_cost_display').textContent = total.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    async function saveRequestForm(e) {
+      e.preventDefault();
+      calculateDays();
+      calculateCosts();
+
+      const editId = document.getElementById('rf_id').value;
+      const vehicleType = document.querySelector('input[name="rf_vehicle_type"]:checked')?.value || 'school_car';
+      const companions = Array.from(document.querySelectorAll('.companion-input'))
+        .map(i => i.value.trim()).filter(Boolean);
+		
+	  const allowanceDetails = Array.from(document.querySelectorAll('.person-allowance-input')).map(inp => ({
+        name: inp.dataset.personName,
+        amount: Number(inp.value || 0)
+      }));
+
+      const payload = {
+        request_date: document.getElementById('rf_request_date').value,
+        teacher_id: currentUser.id,
+        requester_name: document.getElementById('rf_requester_name').value,
+        requester_position: document.getElementById('rf_requester_position').value,
+        requester_department: document.getElementById('rf_requester_department').value,
+        companions,
+		allowance_details: allowanceDetails, // 👈 เพิ่มบรรทัดนี้เข้าไปครับ
+        source_agency: document.getElementById('rf_source_agency').value.trim(),
+        doc_number: document.getElementById('rf_doc_number').value.trim(),
+        doc_date: document.getElementById('rf_doc_date').value,
+        subject: document.getElementById('rf_subject').value.trim(),
+        location: document.getElementById('rf_location').value.trim(),
+        depart_from: document.getElementById('rf_depart_from').value,
+        depart_date: document.getElementById('rf_depart_date').value,
+        depart_time: document.getElementById('rf_depart_time').value,
+        return_to: document.getElementById('rf_return_to').value,
+        return_date: document.getElementById('rf_return_date').value,
+        return_time: document.getElementById('rf_return_time').value,
+        total_days: Number(document.getElementById('rf_total_days').value || 1),
+        substitute_teacher: document.getElementById('rf_substitute_teacher').value,
+        vehicle_type: vehicleType,
+        vehicle_plate: vehicleType === 'private_car' ? document.getElementById('rf_vehicle_plate').value.trim() : '',
+        round_trip_km: vehicleType === 'private_car' ? Number(document.getElementById('rf_round_trip_km').value || 0) : 0,
+        fuel_cost: vehicleType === 'private_car' ? Number(document.getElementById('rf_fuel_cost').value || 0) : 0,
+        registration_fee: Number(document.getElementById('rf_registration_fee').value || 0),
+        allowance_fee: Number(document.getElementById('rf_allowance_fee').value || 0),
+        accommodation_nights: Number(document.getElementById('rf_accommodation_nights').value || 0),
+        accommodation_fee: Number(document.getElementById('rf_accommodation_fee').value || 0),
+        total_cost: Number(document.getElementById('rf_total_cost').value || 0)
+      };
+
+      showLoader('กำลังบันทึกคำขอไปราชการ...');
+      try {
+        if (useSupabase && sbClient) {
+          if (editId) {
+            const { error } = await sbClient.from('pr_requests').update({ ...payload, updated_at: new Date().toISOString() }).eq('id', editId);
+            if (error) throw error;
+          } else {
+            const { error } = await sbClient.from('pr_requests').insert([{ ...payload, status: 'รอดำเนินการ' }]);
+            if (error) throw error;
+          }
+          await loadAllData();
+        } else {
+          if (editId) {
+            const idx = appState.requests.findIndex(r => r.id === editId);
+            if (idx !== -1) appState.requests[idx] = { ...appState.requests[idx], ...payload };
+          } else {
+            appState.requests.unshift({ id: crypto.randomUUID(), ...payload, status: 'รอดำเนินการ' });
+          }
+          saveDemoToStorage();
+        }
+        showToast(editId ? 'แก้ไขคำขอไปราชการสำเร็จ' : 'ส่งคำขอไปราชการเรียบร้อยแล้ว', 'success');
+        navigateTo('requests');
+      } catch (err) {
+        console.error(err);
+        showToast('เกิดข้อผิดพลาดในการบันทึก: ' + (err.message || err), 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    async function updateRequestStatus(id, newStatus) {
+      showLoader('กำลังอัปเดตสถานะ...');
+      try {
+        if (useSupabase && sbClient) {
+          const { error } = await sbClient.from('pr_requests').update({ status: newStatus, updated_at: new Date().toISOString() }).eq('id', id);
+          if (error) throw error;
+          await loadAllData();
+        } else {
+          const item = appState.requests.find(r => r.id === id);
+          if (item) item.status = newStatus;
+          saveDemoToStorage();
+          renderRequestsTable();
+          renderDashboard();
+        }
+        showToast(`เปลี่ยนสถานะเป็น "${newStatus}" แล้ว`, 'success');
+      } catch (err) {
+        showToast('อัปเดตสถานะไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function confirmDeleteRequest(id) {
+      openDeleteModal('คุณต้องการลบรายการขอไปราชการนี้ใช่หรือไม่?', async () => {
+        showLoader('กำลังลบรายการ...');
+        try {
+          if (useSupabase && sbClient) {
+            const { error } = await sbClient.from('pr_requests').delete().eq('id', id);
+            if (error) throw error;
+            await loadAllData();
+          } else {
+            appState.requests = appState.requests.filter(r => r.id !== id);
+            saveDemoToStorage();
+            renderRequestsTable();
+            renderDashboard();
+          }
+          showToast('ลบรายการเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          showToast('ลบข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+        } finally {
+          hideLoader();
+        }
+      });
+    }
+
+    // แปลงวันที่เป็นรูปแบบราชการเต็ม (เช่น 9 ธันวาคม 2569)
+    function formatThaiFullDate(iso) {
+      if (!iso) return '........................';
+      const months = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parseInt(parts[0], 10) + 543}`;
+    }
+
+    // แปลงตัวเลขเป็นตัวอักษรภาษาไทย (บาทถ้วน)
+    function thaiBahtText(amount) {
+      const num = Number(amount || 0);
+      if (num === 0) return 'ศูนย์บาทถ้วน';
+      const txtNum = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+      const txtDigit = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+      const convertInt = (nStr) => {
+        let res = '';
+        const len = nStr.length;
+        for (let i = 0; i < len; i++) {
+          const d = parseInt(nStr[i], 10);
+          const pos = len - i - 1;
+          if (d !== 0) {
+            if (pos === 0 && d === 1 && len > 1) res += 'เอ็ด';
+            else if (pos === 1 && d === 2) res += 'ยี่';
+            else if (pos === 1 && d === 1) res += '';
+            else res += txtNum[d];
+            res += txtDigit[pos];
+          }
+        }
+        return res;
+      };
+      const [intPart, decPart] = num.toFixed(2).split('.');
+      let result = convertInt(intPart) + 'บาท';
+      if (decPart === '00') result += 'ถ้วน';
+      else result += convertInt(decPart) + 'สตางค์';
+      return result;
+    }
+
+    // สลับการแสดง/ซ่อนหน้าเอกสารแต่ละแผ่นก่อนสั่งพิมพ์
+    function toggleDocPage(pageId, isChecked) {
+      const el = document.getElementById(pageId);
+      if (el) el.classList.toggle('hidden', !isChecked);
+    }
+
+    function openDetailModal(id) {
+      const r = appState.requests.find(x => x.id === id);
+      if (!r) return;
+      const s = appState.school || {};
+
+      // ข้อมูลพื้นฐานโรงเรียนและผู้บริหาร (ดึงจากตั้งค่าโรงเรียน หรือใช้ค่าเริ่มต้นตามแม่แบบ)
+      const schoolName = s.school_name || 'โรงเรียนพนมดงรักวิทยา';
+      const directorName = s.director_name || 'นายมนัด เทศทอง';
+      const fiscalYear = s.fiscal_year || '2569';
+      const hrHeadName = 'นางสาวเนาวรัตน์ เจริญสุข';
+      const deputyPersonnel = 'นายวีระพล บุญทวี';
+      const deputyBudget = 'นางสาวธนัชพร จะเมาะดี';
+      const financeHead = 'นางสาวชนกพร สุบินดี';
+
+      // ข้อมูลคำขอ
+      const reqDate = formatThaiFullDate(r.request_date);
+      const docDate = formatThaiFullDate(r.doc_date);
+      const departDate = formatThaiFullDate(r.depart_date);
+      const returnDate = formatThaiFullDate(r.return_date);
+      const companionsArr = Array.isArray(r.companions) ? r.companions.filter(Boolean) : [];
+      const coTravelersText = companionsArr.length ? companionsArr.join(', ') : '-';
+      const isPrivateCar = r.vehicle_type === 'private_car';
+
+      const fuelCost = Number(r.fuel_cost || 0);
+      const regFee = Number(r.registration_fee || 0);
+      const allowanceFee = Number(r.allowance_fee || 0);
+      const accomFee = Number(r.accommodation_fee || 0);
+      const totalCost = Number(r.total_cost || 0);
+      const fmt = (n) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      // ตราครุฑ (ดึงจากไฟล์ garuda.png ที่วางไว้ข้างๆ index.html)
+      const garudaUrl = './garuda.png';
+      const garudaSmall = `<img src="${garudaUrl}" alt="ตราครุฑ" style="height: 1.5cm; width: auto;" onerror="this.outerHTML='<span class=\\'text-xs text-red-500 no-print\\'>[ไม่พบไฟล์ garuda.png]</span>'" />`;
+      const garudaCenter = `<img src="${garudaUrl}" alt="ตราครุฑ" style="height: 3cm; width: auto; margin: 0 auto 8px auto; display: block;" onerror="this.outerHTML='<span class=\\'text-xs text-red-500 no-print\\'>[ไม่พบไฟล์ garuda.png]</span>'" />`;
+
+      // ดึงยอดเบี้ยเลี้ยงของแต่ละคนจาก allowance_details
+      const allowMap = {};
+      if (Array.isArray(r.allowance_details) && r.allowance_details.length) {
+        r.allowance_details.forEach(item => { allowMap[item.name] = Number(item.amount || 0); });
+      }
+      const reqOwnAllowance = allowMap[r.requester_name] !== undefined ? allowMap[r.requester_name] : allowanceFee;
+      const reqOwnTotal = reqOwnAllowance + accomFee + fuelCost + regFee;
+
+      // สร้างแถวผู้ร่วมเดินทางสำหรับตารางประมาณการ (หน้า 5) และหลักฐานการจ่าย (หน้า 7)
+      const coRowsEstimate = companionsArr.length
+        ? companionsArr.map((name, idx) => {
+            const pAllow = allowMap[name] || 0;
+            return `
+            <tr>
+              <td class="text-center">${idx + 2}</td>
+              <td>${escapeHTML(name)}</td>
+              <td class="text-center">${r.total_days}</td>
+              <td class="text-right">${pAllow > 0 ? fmt(pAllow) : '-'}</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right font-bold">${pAllow > 0 ? fmt(pAllow) : '-'}</td><td></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td class="text-center">2</td><td>-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+
+      const coRowsPayment = companionsArr.length
+        ? companionsArr.map((name, idx) => {
+            const pAllow = allowMap[name] || 0;
+            return `
+            <tr>
+              <td class="text-center">${idx + 2}</td>
+              <td>${escapeHTML(name)}</td>
+              <td></td><td class="text-right">${pAllow > 0 ? fmt(pAllow) : '-'}</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right">-</td><td class="text-right font-bold">${pAllow > 0 ? fmt(pAllow) : '-'}</td><td></td><td></td><td></td>
+            </tr>`;
+          }).join('')
+        : `<tr><td class="text-center">2</td><td>-</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+
+      document.getElementById('printArea').innerHTML = `
+        <!-- แถบเลือกเอกสารที่ต้องการพิมพ์ (ซ่อนเมื่อสั่งพิมพ์) -->
+        <div class="no-print bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5 mb-5">
+          <p class="text-xs font-bold text-indigo-800 mb-2">เลือกเอกสารที่ต้องการพิมพ์ในชุดนี้:</p>
+          <div class="flex flex-wrap gap-3 text-xs text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked onchange="toggleDocPage('doc-p1', this.checked)" class="rounded text-indigo-600"> 1. บันทึกขอไปราชการ</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${isPrivateCar ? 'checked' : ''} onchange="toggleDocPage('doc-p2', this.checked)" class="rounded text-indigo-600"> 2. ขออนุญาตใช้รถส่วนตัว</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked onchange="toggleDocPage('doc-p3', this.checked)" class="rounded text-indigo-600"> 3. คำสั่งไปราชการ</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked onchange="toggleDocPage('doc-p4', this.checked)" class="rounded text-indigo-600"> 4. ใบเบิก (แบบ 8708)</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked onchange="toggleDocPage('doc-p5', this.checked)" class="rounded text-indigo-600"> 5. ประมาณการค่าใช้จ่าย</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${isPrivateCar ? 'checked' : ''} onchange="toggleDocPage('doc-p6', this.checked)" class="rounded text-indigo-600"> 6. แบบ บก.111 (ค่าน้ำมัน)</label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked onchange="toggleDocPage('doc-p7', this.checked)" class="rounded text-indigo-600"> 7. หลักฐานการจ่ายเงิน</label>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 1: บันทึกข้อความ ขออนุมัติเดินทางไปราชการ ==================== -->
+        <div id="doc-p1" class="doc-page">
+          <div class="flex items-end gap-4 mb-2">
+            ${garudaSmall}
+            <h2 class="text-2xl font-bold flex-1 text-center pr-12">บันทึกข้อความ</h2>
+          </div>
+          <p><span class="font-bold">ส่วนราชการ</span> &nbsp;${escapeHTML(schoolName)} &nbsp;&nbsp;สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาสุรินทร์</p>
+          <div class="grid grid-cols-2">
+            <p><span class="font-bold">ที่</span> &nbsp;ศธ 04347.84/.......................</p>
+            <p><span class="font-bold">วันที่</span> &nbsp;${reqDate}</p>
+          </div>
+          <p><span class="font-bold">เรื่อง</span> &nbsp;ขออนุมัติเดินทางไปราชการ</p>
+          <hr class="border-black my-2" />
+          <p class="mb-3"><span class="font-bold">เรียน</span> &nbsp;ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+
+          <p class="indent-12 text-justify mb-3">
+            ด้วยข้าพเจ้า ${escapeHTML(r.requester_name)} ตำแหน่ง ${escapeHTML(r.requester_position)} สังกัดกลุ่มสาระการเรียนรู้${escapeHTML(r.requester_department)} ${escapeHTML(schoolName)} สพม.สุรินทร์
+            ${companionsArr.length ? `พร้อมด้วย ${escapeHTML(coTravelersText)}` : ''}
+            มีความประสงค์ขออนุมัติเดินทางไปราชการ ตามหนังสือ/บันทึกข้อความ/คำสั่ง ${escapeHTML(r.source_agency)} ที่ ${escapeHTML(r.doc_number)} ลงวันที่ ${docDate}
+            เรื่อง ${escapeHTML(r.subject)} ณ ${escapeHTML(r.location)}
+            โดยจะออกเดินทางจาก${escapeHTML(r.depart_from)} ตั้งแต่วันที่ ${departDate} เวลา ${escapeHTML(r.depart_time)} น.
+            และกลับถึง${escapeHTML(r.return_to)} ในวันที่ ${returnDate} เวลา ${escapeHTML(r.return_time)} น.
+            โดยในระหว่างที่ข้าพเจ้าเดินทางไปราชการ ขอมอบงานในหน้าที่ให้ ${escapeHTML(r.substitute_teacher || '-')} เป็นผู้รับผิดชอบแทน
+          </p>
+          <p class="indent-12 mb-6">จึงเรียนมาเพื่อโปรดพิจารณาอนุญาตและอนุมัติ</p>
+
+          <div class="grid grid-cols-2 mb-6">
+            <div></div>
+            <div class="text-center">
+              <p>ลงชื่อ...................................................ผู้ขออนุญาต</p>
+              <p>(${escapeHTML(r.requester_name)})</p>
+              <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 pt-1 keep-together">
+            <div class="text-center space-y-0.5">
+              <p class="font-bold text-left">ความคิดเห็นหัวหน้างานบุคคล</p>
+              <p>..........................................................................</p>
+              <p class="pt-3">(ลงชื่อ)..........................................................</p>
+              <p>(${hrHeadName})</p>
+              <p>ครู ค.ศ.3 ปฏิบัติหน้าที่หัวหน้างานบุคคล</p>
+            </div>
+            <div class="text-center space-y-0.5">
+              <p class="font-bold text-left">ความคิดเห็นรองผู้อำนวยการสถานศึกษา</p>
+              <p>..........................................................................</p>
+              <p class="pt-3">(ลงชื่อ)..........................................................</p>
+              <p>(${deputyPersonnel})</p>
+              <p>รองผู้อำนวยการ${escapeHTML(schoolName)}</p>
+            </div>
+          </div>
+
+          <div class="text-center mt-5 space-y-0.5 keep-together">
+            <p class="font-bold">คำสั่ง &nbsp;&nbsp;&nbsp;&nbsp;( &nbsp; ) อนุญาต &nbsp;&nbsp;&nbsp;&nbsp;( &nbsp; ) ไม่อนุมัติ</p>
+            <p class="pt-4">(ลงชื่อ)..........................................................</p>
+            <p>(${escapeHTML(directorName)})</p>
+            <p>ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 2: บันทึกข้อความ ขออนุญาตใช้รถยนต์ส่วนตัว ==================== -->
+        <div id="doc-p2" class="doc-page ${isPrivateCar ? '' : 'hidden'}">
+          <div class="flex items-end gap-4 mb-2">
+            ${garudaSmall}
+            <h2 class="text-2xl font-bold flex-1 text-center pr-12">บันทึกข้อความ</h2>
+          </div>
+          <p><span class="font-bold">ส่วนราชการ</span> &nbsp;${escapeHTML(schoolName)} &nbsp;&nbsp;สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาสุรินทร์</p>
+          <div class="grid grid-cols-2">
+            <p><span class="font-bold">ที่</span> &nbsp;ศธ 04347.84/.......................</p>
+            <p><span class="font-bold">วันที่</span> &nbsp;${reqDate}</p>
+          </div>
+          <p><span class="font-bold">เรื่อง</span> &nbsp;ขออนุญาตใช้รถยนต์ส่วนตัวเดินทางไปราชการ</p>
+          <hr class="border-black my-2" />
+          <p class="mb-3"><span class="font-bold">เรียน</span> &nbsp;ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+
+          <p class="indent-12 text-justify mb-3">
+            ด้วยข้าพเจ้า ${escapeHTML(r.requester_name)} ตำแหน่ง ${escapeHTML(r.requester_position)} ได้รับคำสั่ง/หนังสือ ${escapeHTML(r.source_agency)} ที่ ${escapeHTML(r.doc_number)} ลงวันที่ ${docDate}
+            ให้ข้าพเจ้าและคณะเดินทางไปราชการเพื่อ ${escapeHTML(r.subject)} ตั้งแต่วันที่ ${departDate} ถึงวันที่ ${returnDate} ณ สถานที่ ${escapeHTML(r.location)} นั้น
+          </p>
+          <p class="indent-12 text-justify mb-3">
+            ในการเดินทางไปราชการในครั้งนี้ ข้าพเจ้ามีความจำเป็นขออนุญาตใช้รถยนต์ส่วนตัวเนื่องจากเกิดความคล่องตัว รวดเร็ว ทันต่อกำหนดเวลา และเกิดประโยชน์ต่อทางราชการ
+            จึงขอใช้รถยนต์ส่วนตัว หมายเลขทะเบียน ${escapeHTML(r.vehicle_plate || '..................')} ในการเดินทางไปราชการในครั้งนี้
+            โดยออกเดินทางจาก${escapeHTML(r.depart_from)} ถึง ${escapeHTML(r.location)} รวมระยะทางไป–กลับ 1 เที่ยว ${r.round_trip_km || 0} กิโลเมตร
+            ข้าพเจ้าขออนุมัติเบิกเงินชดเชยน้ำมันตามระเบียบฯ รถยนต์ส่วนตัวกิโลเมตรละ 4 บาท รวมเป็นเงิน ${fmt(fuelCost)} บาท
+          </p>
+          <p class="indent-12 mb-1">จึงเรียนมาเพื่อโปรดพิจารณา</p>
+          <p class="pl-20">๑. อนุญาตให้ใช้รถยนต์ส่วนตัวเดินทางไปราชการ</p>
+          <p class="pl-20 mb-8">๒. อนุมัติให้ใช้สิทธิเบิกค่าชดเชยน้ำมันได้ตามระเบียบฯ</p>
+
+          <div class="grid grid-cols-2 mb-10">
+            <div></div>
+            <div class="text-center">
+              <p>ลงชื่อ...................................................ผู้ขออนุญาต</p>
+              <p>(${escapeHTML(r.requester_name)})</p>
+              <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-1">
+            <p class="font-bold">คำสั่ง</p>
+            <p class="pl-10">( &nbsp; ) อนุมัติ &nbsp;&nbsp;&nbsp;&nbsp;( &nbsp; ) ไม่อนุมัติ</p>
+            <div class="grid grid-cols-2 pt-6">
+              <div class="text-center">
+                <p>ลงชื่อ...................................................ผู้อนุมัติ</p>
+                <p>(${escapeHTML(directorName)})</p>
+                <p>ตำแหน่ง ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+              </div>
+              <div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 3: คำสั่งโรงเรียน ==================== -->
+        <div id="doc-p3" class="doc-page">
+          <div class="text-center mb-3">
+            ${garudaCenter}
+            <h2 class="text-xl font-bold">คำสั่ง${escapeHTML(schoolName)}</h2>
+            <p class="font-bold">ที่ ............ / ${escapeHTML(fiscalYear)}</p>
+            <p class="font-bold">เรื่อง การอนุมัติให้ไปราชการ</p>
+            <p>........................................................................................</p>
+          </div>
+
+          <p class="indent-12 text-justify mb-3">
+            อาศัยอำนาจตามคำสั่งสำนักงานคณะกรรมการการศึกษาขั้นพื้นฐาน ที่ 1365/2560 เรื่อง การมอบอำนาจการอนุมัติการไปราชการ สั่ง ณ วันที่ 28 สิงหาคม 2560
+            จึงอนุมัติให้ข้าราชการครูบุคลากรทางการศึกษา${escapeHTML(schoolName)} เดินทางไปราชการ เพื่อ ${escapeHTML(r.subject)} ณ ${escapeHTML(r.location)}
+            ตั้งแต่วันที่ ${departDate} ถึงวันที่ ${returnDate} ดังนี้
+          </p>
+          <div class="pl-16 mb-4 space-y-0.5">
+            <p>1) ${escapeHTML(r.requester_name)}</p>
+            ${companionsArr.map((c, idx) => `<p>${idx + 2}) ${escapeHTML(c)}</p>`).join('')}
+          </div>
+
+          <!-- ล็อก "สั่ง ณ วันที่" กับ "ลายเซ็น ผอ." ให้อยู่ด้วยกันเสมอ ไม่ตัดขาดข้ามหน้า -->
+          <div class="keep-together pt-2">
+            <p class="indent-20 mb-8">สั่ง ณ วันที่ ${reqDate}</p>
+
+            <div class="grid grid-cols-2">
+              <div></div>
+              <div class="text-center space-y-0.5">
+                <p>..........................................................</p>
+                <p>(${escapeHTML(directorName)})</p>
+                <p>ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 4: ใบเบิกค่าใช้จ่าย (แบบ 8708 ส่วนที่ 1) ==================== -->
+        <div id="doc-p4" class="doc-page">
+          <div class="flex justify-between items-start gap-4 mb-2">
+            <div>
+              <p>สัญญายืมเงินเลขที่...................................... วันที่......................................</p>
+              <p>ชื่อผู้ยืมเงิน............................................... จำนวนเงิน.............................บาท</p>
+            </div>
+            <div class="text-right font-bold shrink-0">
+              <p>ส่วนที่ 1</p>
+              <p>แบบ 8708</p>
+            </div>
+          </div>
+
+          <h2 class="font-bold text-center my-2">ใบเบิกค่าใช้จ่ายในการเดินทางไปราชการ</h2>
+          <div class="text-right mb-2">
+            <p>ที่ทำการ ${escapeHTML(schoolName)} อ.พนมดงรัก จ.สุรินทร์</p>
+            <p>วันที่ ${reqDate}</p>
+          </div>
+          <p><span class="font-bold">เรื่อง</span> &nbsp;ขออนุมัติเบิกค่าใช้จ่ายในการเดินทางไปราชการ</p>
+          <p class="mb-2"><span class="font-bold">เรียน</span> &nbsp;ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+
+          <p class="indent-12 text-justify mb-2">
+            ตามหนังสือ/บันทึกข้อความ/คำสั่งที่............/${escapeHTML(fiscalYear)} ลงวันที่ ${reqDate}
+            ได้อนุมัติให้ข้าพเจ้า ${escapeHTML(r.requester_name)} ตำแหน่ง ${escapeHTML(r.requester_position)} สังกัดกลุ่มสาระการเรียนรู้${escapeHTML(r.requester_department)} ${escapeHTML(schoolName)} สพม.สุรินทร์
+            ${companionsArr.length ? `พร้อมด้วย ${escapeHTML(coTravelersText)}` : ''}
+            เดินทางไปปฏิบัติราชการเพื่อ ${escapeHTML(r.subject)} ณ ${escapeHTML(r.location)} ตั้งแต่วันที่ ${departDate} ถึงวันที่ ${returnDate}
+            โดยออกเดินทางจาก${escapeHTML(r.depart_from)} ตั้งแต่วันที่ ${departDate} เวลา ${escapeHTML(r.depart_time)} น.
+            และกลับถึง${escapeHTML(r.return_to)} ในวันที่ ${returnDate} เวลา ${escapeHTML(r.return_time)} น.
+            รวมเวลาไปราชการครั้งนี้ ${r.total_days} วัน จำนวน - ชั่วโมง
+          </p>
+
+          <p class="mb-2">ข้าพเจ้าขอเบิกค่าใช้จ่ายในการเดินทางไปราชการสำหรับ ( ${companionsArr.length ? '&nbsp;' : '/'} ) ข้าพเจ้า &nbsp;&nbsp;( ${companionsArr.length ? '/' : '&nbsp;'} ) คณะเดินทาง ดังนี้</p>
+
+          <table class="w-full mb-2">
+            <tr><td class="py-0.5">ค่าเบี้ยเลี้ยงเดินทางประเภท................................ จำนวน ${r.total_days} วัน</td><td class="text-right whitespace-nowrap">รวม ${fmt(allowanceFee)} บาท</td></tr>
+            <tr><td class="py-0.5">ค่าเช่าที่พัก......................................................... จำนวน ${r.accommodation_nights || 0} คืน</td><td class="text-right whitespace-nowrap">รวม ${fmt(accomFee)} บาท</td></tr>
+            <tr><td class="py-0.5">ค่าพาหนะ (${isPrivateCar ? 'รถยนต์ส่วนตัว' : 'รถโรงเรียน'})..........................................</td><td class="text-right whitespace-nowrap">รวม ${fmt(fuelCost)} บาท</td></tr>
+            <tr><td class="py-0.5">ค่าใช้จ่ายอื่น (ค่าลงทะเบียน)...........................................</td><td class="text-right whitespace-nowrap">รวม ${fmt(regFee)} บาท</td></tr>
+            <tr class="font-bold"><td class="pt-1 text-right pr-4">รวมทั้งสิ้น</td><td class="pt-1 text-right underline whitespace-nowrap">${fmt(totalCost)} บาท</td></tr>
+          </table>
+          <p class="text-center font-bold mb-3">จำนวนเงิน (ตัวอักษร) (${thaiBahtText(totalCost)})</p>
+
+          <p class="indent-12 text-justify mb-4">
+            ข้าพเจ้าขอรับรองว่ารายการที่กล่าวมาข้างต้นเป็นความจริงและหลักฐานการจ่ายที่ส่งมาด้วย จำนวน..........ฉบับ รวมทั้งจำนวนเงินที่ขอเบิกถูกต้องตามกฎหมายทุกประการ
+          </p>
+
+          <div class="grid grid-cols-2 mb-5 keep-together">
+            <div></div>
+            <div class="text-center">
+              <p>(ลงชื่อ)...............................................ผู้ขอรับเงิน</p>
+              <p>(${escapeHTML(r.requester_name)})</p>
+              <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 border-t border-black pt-4 keep-together">
+            <div class="text-center space-y-1">
+              <p>ได้ตรวจสอบหลักฐานการเบิกจ่ายเงินที่แนบถูกต้องแล้ว<br/>เห็นควรอนุมัติให้เบิกจ่ายได้</p>
+              <p class="pt-4">ลงชื่อ.................................................</p>
+              <p>(${deputyBudget})</p>
+              <p>ตำแหน่ง รองผู้อำนวยการ${escapeHTML(schoolName)}</p>
+              <p>วันที่ ${reqDate}</p>
+            </div>
+            <div class="text-center space-y-1">
+              <p class="font-bold">อนุมัติให้จ่ายได้</p>
+              <p class="pt-10">ลงชื่อ.................................................</p>
+              <p>(${escapeHTML(directorName)})</p>
+              <p>ตำแหน่ง ผู้อำนวยการ${escapeHTML(schoolName)}</p>
+              <p>วันที่ ${reqDate}</p>
+            </div>
+          </div>
+
+          <!-- ส่วนได้รับเงินแล้ว (จัดรูปแบบตามแบบ 8708) -->
+          <div class="border-t border-black mt-4 pt-4 keep-together">
+            <p class="mb-5">
+              ได้รับเงินค่าใช้จ่ายในการเดินทางไปราชการ จำนวน ${fmt(totalCost)} บาท (${thaiBahtText(totalCost)}) ไว้เป็นการถูกต้องแล้ว
+            </p>
+
+            <div class="grid grid-cols-2 gap-6">
+              <div class="text-center space-y-1">
+                <div class="flex justify-between px-4">
+                  <span>(ลงชื่อ)</span>
+                  <span>ผู้รับเงิน</span>
+                </div>
+                <p>(${escapeHTML(r.requester_name)})</p>
+                <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+                <p>วันที่ ${reqDate}</p>
+              </div>
+              <div class="text-center space-y-1">
+                <div class="flex justify-between px-4">
+                  <span>(ลงชื่อ)</span>
+                  <span>ผู้จ่ายเงิน</span>
+                </div>
+                <p>(${financeHead})</p>
+                <p>ตำแหน่ง ครู ปฏิบัติหน้าที่หัวหน้าเจ้าหน้าที่การเงิน</p>
+                <p>วันที่ ${reqDate}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 space-y-1 keep-together">
+            <p>จากสัญญายืมตามเลขที่.........................................................วันที่...........................................................</p>
+            <hr class="border-black my-2" />
+            <p>หมายเหตุ &nbsp;&nbsp;................................................................................................................................................</p>
+            <p>..................................................................................................................................................................</p>
+            <p>..................................................................................................................................................................</p>
+            <p>..................................................................................................................................................................</p>
+
+            <p class="pt-2">คำชี้แจง</p>
+            <p class="pl-4">๑. &nbsp;กรณีเดินทางเป็นหมู่คณะ และจัดทำใบเบิกค่าใช้จ่ายรวมฉบับเดียว หากระยะเวลาในการเริ่มต้น และสิ้นสุดการเดินทางของแต่ละบุคคลต่างกัน ให้แสดงรายละเอียดของวัน เวลา ที่แตกต่างกันของบุคคลนั้นในช่องหมายเหตุ</p>
+            <p class="pl-4">๒. &nbsp;กรณีขอเบิกค่าใช้จ่ายรายบุคคลให้ผู้ขอรับเงินเป็นผู้ลงลายมือชื่อผู้รับเงินและวันเดือนปี ที่รับเงินกรณีที่มีการยืมเงิน ให้ระบุวันที่ที่ได้รับเงินยืม เลขที่สัญญายืมและวันที่อนุมัติเงินยืมด้วย</p>
+            <p class="pl-4">๓. &nbsp;กรณีที่ยื่นขอเบิกเงินค่าใช้จ่ายรวมเป็นหมู่คณะ ผู้ขอรับเงินมิต้องลงลายมือชื่อในช่องผู้รับเงิน ทั้งนี้ให้ผู้มีสิทธิแต่ละคนลงลายมือชื่อผู้รับเงินในหลักฐานการจ่ายเงิน (ส่วนที่ ๒)</p>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 5: ประมาณการค่าใช้จ่าย (แนวนอน + 16pt) ==================== -->
+        <div id="doc-p5" class="doc-page doc-landscape">
+          <h2 class="font-bold text-center mb-1">ประมาณการค่าใช้จ่ายในการเดินทางไปราชการ</h2>
+          <p class="text-center mb-4">
+            ของ ${escapeHTML(r.requester_name)} ${companionsArr.length ? 'และคณะ' : ''} ไปราชการ ${escapeHTML(r.subject)} ณ ${escapeHTML(r.location)}<br/>
+            ระหว่างวันที่ ${departDate} ถึงวันที่ ${returnDate} รวม ${r.total_days} วัน ค่าใช้จ่ายเงิน ดังรายการต่อไปนี้
+          </p>
+
+          <table class="doc-table mb-4">
+            <thead>
+              <tr>
+                <th rowspan="2" class="w-12">ที่</th>
+                <th rowspan="2">รายชื่อผู้ไปราชการ</th>
+                <th rowspan="2" class="w-20">จำนวนวัน</th>
+                <th colspan="4">ขอเบิกเงินจ่ายเป็นค่า</th>
+                <th rowspan="2" class="w-28">รวม</th>
+                <th rowspan="2" class="w-24">หมายเหตุ</th>
+              </tr>
+              <tr>
+                <th>เบี้ยเลี้ยง</th>
+                <th>ที่พัก</th>
+                <th>พาหนะ</th>
+                <th>อื่นๆ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">1</td>
+                <td>${escapeHTML(r.requester_name)}</td>
+                <td class="text-center">${r.total_days}</td>
+                <td class="text-right">${fmt(reqOwnAllowance)}</td>
+                <td class="text-right">${fmt(accomFee)}</td>
+                <td class="text-right">${fmt(fuelCost)}</td>
+                <td class="text-right">${fmt(regFee)}</td>
+                <td class="text-right font-bold">${fmt(reqOwnTotal)}</td>
+                <td></td>
+              </tr>
+              ${coRowsEstimate}
+              <tr class="font-bold">
+                <td colspan="3" class="text-center">รวมเป็นเงินทั้งสิ้น</td>
+                <td class="text-right">${fmt(allowanceFee)}</td>
+                <td class="text-right">${fmt(accomFee)}</td>
+                <td class="text-right">${fmt(fuelCost)}</td>
+                <td class="text-right">${fmt(regFee)}</td>
+                <td class="text-right">${fmt(totalCost)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="indent-12 mb-6">จึงเรียนมาเพื่อโปรดพิจารณาอนุมัติค่าใช้จ่ายเงินตามประมาณการนี้ต่อไป</p>
+
+          <div class="grid grid-cols-2 gap-6 text-center keep-together">
+            <div class="space-y-1">
+              <p class="pt-8">(ลงชื่อ)..........................................................</p>
+              <p>(${escapeHTML(r.requester_name)})</p>
+              <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+              <p>ผู้เสนอประมาณการขอเบิก</p>
+            </div>
+            <div class="space-y-1">
+              <p>ได้ตรวจสอบรายการประมาณค่าใช้จ่ายแล้ว</p>
+              <p>เห็นควร &nbsp;&nbsp;( &nbsp; ) อนุมัติ &nbsp;&nbsp;&nbsp;&nbsp;( &nbsp; ) ไม่อนุมัติ</p>
+              <p class="pt-4">(ลงชื่อ)..........................................................</p>
+              <p>(${financeHead})</p>
+              <p>ตำแหน่ง ครู ปฏิบัติหน้าที่หัวหน้ากลุ่มงานการเงิน</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 6: แบบ บก.111 (16pt เท่ากันทั้งหน้า) ==================== -->
+        <div id="doc-p6" class="doc-page ${isPrivateCar ? '' : 'hidden'}">
+          <p class="text-right font-bold mb-1">แบบ บก.111</p>
+          <h2 class="font-bold text-center">ใบรับรองแทนใบเสร็จรับเงิน</h2>
+          <p class="text-center font-bold mb-3">(ค่าชดเชยน้ำมันเชื้อเพลิง)</p>
+          <p class="mb-3"><span class="font-bold">ส่วนราชการ</span> ${escapeHTML(schoolName)} อำเภอพนมดงรัก จังหวัดสุรินทร์ สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาสุรินทร์</p>
+
+          <table class="doc-table mb-3">
+            <thead>
+              <tr>
+                <th class="w-36">วัน เดือน ปี</th>
+                <th>รายละเอียดรายจ่าย</th>
+                <th class="w-32">จำนวนเงิน (บาท)</th>
+                <th class="w-24">หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">${departDate}<br/>ถึง<br/>${returnDate}</td>
+                <td>
+                  ค่าชดเชยน้ำมันรถยนต์ส่วนตัวในการเดินทางไปราชการ หมายเลขทะเบียน ${escapeHTML(r.vehicle_plate || '-')}
+                  ออกจาก${escapeHTML(r.depart_from)} ถึง ${escapeHTML(r.location)}
+                  รวมระยะทางไป–กลับ 1 เที่ยว ${r.round_trip_km || 0} กิโลเมตร กิโลเมตรละ 4 บาท
+                </td>
+                <td class="text-right font-bold">${fmt(fuelCost)}</td>
+                <td></td>
+              </tr>
+              <tr class="font-bold">
+                <td colspan="2" class="text-center">รวมทั้งสิ้น</td>
+                <td class="text-right">${fmt(fuelCost)}</td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="font-bold mb-4">รวมทั้งสิ้น (ตัวอักษร) &nbsp;&nbsp;(${thaiBahtText(fuelCost)})</p>
+
+          <p class="indent-12 text-justify mb-8">
+            ข้าพเจ้า ${escapeHTML(r.requester_name)} ตำแหน่ง ${escapeHTML(r.requester_position)} สำนักงาน/กอง ${escapeHTML(schoolName)} สพม.สุรินทร์
+            ขอรับรองว่า รายจ่ายข้างต้นนี้ไม่อาจเรียกใบเสร็จรับเงินจากผู้รับได้ และข้าพเจ้าได้จ่ายไปในงานของราชการโดยแท้ ทั้งนี้ ข้าพเจ้าได้รับเงินเรียบร้อยแล้ว
+          </p>
+
+          <div class="grid grid-cols-2 keep-together">
+            <div></div>
+            <div class="text-center space-y-1">
+              <p>ลงชื่อ..........................................................</p>
+              <p>(${escapeHTML(r.requester_name)})</p>
+              <p>ตำแหน่ง ${escapeHTML(r.requester_position)}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== หน้าที่ 7: หลักฐานการจ่ายเงิน (แนวนอน + 16pt) ==================== -->
+        <div id="doc-p7" class="doc-page doc-landscape">
+          <h2 class="font-bold text-center mb-1">หลักฐานการจ่ายเงินค่าใช้จ่ายในการเดินทางไปราชการ</h2>
+          <p class="text-center">ส่วนราชการ ${escapeHTML(schoolName)} อำเภอพนมดงรัก จังหวัดสุรินทร์</p>
+          <p class="text-center mb-4">ประกอบใบเบิกค่าใช้จ่ายในการเดินทางของ ${escapeHTML(r.requester_name)} ลงวันที่ ${reqDate}</p>
+
+          <table class="doc-table mb-4">
+            <thead>
+              <tr>
+                <th rowspan="2">ลำดับที่</th>
+                <th rowspan="2">ชื่อ – สกุล</th>
+                <th rowspan="2">ตำแหน่ง</th>
+                <th colspan="4">ค่าใช้จ่าย</th>
+                <th rowspan="2">รวม</th>
+                <th rowspan="2">ลายมือชื่อผู้รับเงิน</th>
+                <th rowspan="2">วันเดือนปีที่รับเงิน</th>
+                <th rowspan="2">หมายเหตุ</th>
+              </tr>
+              <tr>
+                <th>เบี้ยเลี้ยง</th>
+                <th>ที่พัก</th>
+                <th>พาหนะ</th>
+                <th>อื่นๆ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-center">1</td>
+                <td>${escapeHTML(r.requester_name)}</td>
+                <td>${escapeHTML(r.requester_position)}</td>
+                <td class="text-right">${fmt(reqOwnAllowance)}</td>
+                <td class="text-right">${fmt(accomFee)}</td>
+                <td class="text-right">${fmt(fuelCost)}</td>
+                <td class="text-right">${fmt(regFee)}</td>
+                <td class="text-right font-bold">${fmt(reqOwnTotal)}</td>
+                <td></td>
+                <td></td>
+                <td></td>
+              </tr>
+              ${coRowsPayment}
+              <tr class="font-bold">
+                <td colspan="3" class="text-center">รวมทั้งสิ้น</td>
+                <td class="text-right">${fmt(allowanceFee)}</td>
+                <td class="text-right">${fmt(accomFee)}</td>
+                <td class="text-right">${fmt(fuelCost)}</td>
+                <td class="text-right">${fmt(regFee)}</td>
+                <td class="text-right">${fmt(totalCost)}</td>
+                <td colspan="3"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="font-bold mb-6">จำนวนเงินรวมทั้งสิ้น (ตัวอักษร) &nbsp;&nbsp;(${thaiBahtText(totalCost)})</p>
+
+          <div class="grid grid-cols-2 mb-6 keep-together">
+            <div></div>
+            <div class="text-center space-y-1">
+              <p>ลงชื่อ...................................................ผู้จ่ายเงิน</p>
+              <p>(${financeHead})</p>
+              <p>ตำแหน่ง ครู ปฏิบัติหน้าที่หัวหน้ากลุ่มงานการเงิน</p>
+              <p>วันที่ ${reqDate}</p>
+            </div>
+          </div>
+
+          <div class="border-t border-black pt-2 space-y-0.5 keep-together">
+            <p class="font-bold">คำชี้แจง</p>
+            <p>1. ค่าเบี้ยเลี้ยงและค่าเช่าที่พักให้ระบุอัตราวันละ และจำนวนวันที่ขอเบิกของแต่ละบุคคลในช่องหมายเหตุ</p>
+            <p>2. ให้ผู้มีสิทธิแต่ละคนเป็นผู้ลงลายมือชื่อผู้รับเงินและวันเดือนปีที่ได้รับเงิน กรณีเป็นการรับเงินจากเงินยืมให้ระบุวันที่ที่ได้รับจากเงินยืม</p>
+            <p>3. ผู้จ่ายเงิน หมายถึง ผู้ที่ขอยืมเงินจากทางราชการ และจ่ายเงินนั้นให้แก่ผู้เดินทางแต่ละคนเป็นผู้ลงลายมือชื่อ</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detailModal').classList.remove('hidden');
+      document.title = (r.requester_name || 'ขอไปราชการ').trim(); // 👈 เปลี่ยนชื่อไฟล์ PDF เป็นชื่อผู้ขอไปราชการ
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+      document.title = 'PR-person | ระบบบริหารจัดการขอไปราชการสถานศึกษา'; // 👈 คืนชื่อแท็บเดิม
+    }
+
+    // ==================== EXPORT CSV (UTF-8 BOM) ====================
+    function exportRequestsCSV() {
+      const list = getVisibleRequests();
+      if (!list.length) {
+        showToast('ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+        return;
+      }
+      const headers = ['วันที่ขอ', 'ผู้ขอไปราชการ', 'ตำแหน่ง', 'กลุ่มสาระ', 'หน่วยงานต้นเรื่อง', 'เลขหนังสือ', 'เรื่อง', 'สถานที่', 'วันเดินทางไป', 'วันเดินทางกลับ', 'จำนวนวัน', 'ยานพาหนะ', 'ทะเบียนรถ', 'ระยะทาง(กม.)', 'ค่าน้ำมัน', 'ค่าลงทะเบียน', 'ค่าเบี้ยเลี้ยง', 'ค่าที่พัก', 'รวมเงิน(บาท)', 'สถานะ'];
+      const rows = list.map(r => [
+        r.request_date, r.requester_name, r.requester_position, r.requester_department,
+        r.source_agency, r.doc_number, r.subject, r.location,
+        r.depart_date, r.return_date, r.total_days,
+        r.vehicle_type === 'private_car' ? 'รถส่วนตัว' : 'รถโรงเรียน',
+        r.vehicle_plate || '', r.round_trip_km || 0, r.fuel_cost || 0,
+        r.registration_fee || 0, r.allowance_fee || 0, r.accommodation_fee || 0,
+        r.total_cost || 0, r.status
+      ]);
+
+      const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PR-person-requests-${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ CSV สำเร็จ', 'success');
+    }
+
+    // ==================== TEACHERS CRUD & CSV IMPORT ====================
+    function renderTeachersTable() {
+      const q = (document.getElementById('teacherSearchInput').value || '').toLowerCase();
+      const roleF = document.getElementById('teacherRoleFilter').value;
+
+      const filtered = appState.teachers.filter(t => {
+        const matchQ = !q ||
+          (t.full_name || '').toLowerCase().includes(q) ||
+          (t.phone || '').includes(q) ||
+          (t.position || '').toLowerCase().includes(q) ||
+          (t.department || '').toLowerCase().includes(q);
+        const matchR = !roleF || t.role === roleF;
+        return matchQ && matchR;
+      });
+
+      const tbody = document.getElementById('teachersTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">ไม่พบข้อมูลครู</td></tr>`;
+        return;
+      }
+
+      const roleStyle = {
+        admin: 'bg-indigo-100 text-indigo-700',
+        director: 'bg-emerald-100 text-emerald-700',
+        teacher: 'bg-slate-100 text-slate-700'
+      };
+
+      tbody.innerHTML = filtered.map(t => `
+        <tr class="hover:bg-slate-50/70 transition">
+          <td class="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHTML(t.full_name)}</td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHTML(t.phone)}</td>
+          <td class="px-4 py-3 text-slate-700 whitespace-nowrap">${escapeHTML(t.position)}</td>
+          <td class="px-4 py-3 text-slate-600 whitespace-nowrap">${escapeHTML(t.department)}</td>
+          <td class="px-4 py-3 text-center whitespace-nowrap">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${roleStyle[t.role] || ''}">${t.role}</span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <button onclick="openTeacherModal('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+            <button onclick="confirmDeleteTeacher('${t.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openTeacherModal(editId = null) {
+      document.getElementById('tm_id').value = '';
+      if (editId) {
+        const t = appState.teachers.find(x => x.id === editId);
+        if (!t) return;
+        document.getElementById('teacherModalTitle').textContent = 'แก้ไขข้อมูลครู / ผู้ใช้งาน';
+        document.getElementById('tm_id').value = t.id;
+        document.getElementById('tm_phone').value = t.phone;
+        document.getElementById('tm_role').value = t.role;
+        document.getElementById('tm_full_name').value = t.full_name;
+        document.getElementById('tm_position').value = t.position;
+        document.getElementById('tm_department').value = t.department;
+        document.getElementById('tm_username').value = t.username || '';
+        document.getElementById('tm_password').value = t.password || '1234';
+      } else {
+        document.getElementById('teacherModalTitle').textContent = 'เพิ่มข้อมูลครู / ผู้ใช้งาน';
+        document.getElementById('tm_phone').value = '';
+        document.getElementById('tm_role').value = 'teacher';
+        document.getElementById('tm_full_name').value = '';
+        document.getElementById('tm_position').value = '';
+        document.getElementById('tm_department').value = '';
+        document.getElementById('tm_username').value = '';
+        document.getElementById('tm_password').value = '1234';
+      }
+      document.getElementById('teacherModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTeacherModal() {
+      document.getElementById('teacherModal').classList.add('hidden');
+    }
+
+    async function saveTeacherForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('tm_id').value;
+      const payload = {
+        phone: document.getElementById('tm_phone').value.trim().replace(/[-\s]/g, ''),
+        role: document.getElementById('tm_role').value,
+        full_name: document.getElementById('tm_full_name').value.trim(),
+        position: document.getElementById('tm_position').value.trim(),
+        department: document.getElementById('tm_department').value.trim(),
+        username: document.getElementById('tm_username').value.trim() || null,
+        password: document.getElementById('tm_password').value || '1234'
+      };
+
+      showLoader('กำลังบันทึกข้อมูลครู...');
+      try {
+        if (useSupabase && sbClient) {
+          if (editId) {
+            const { error } = await sbClient.from('pr_teachers').update(payload).eq('id', editId);
+            if (error) throw error;
+          } else {
+            const { error } = await sbClient.from('pr_teachers').insert([payload]);
+            if (error) throw error;
+          }
+          await loadAllData();
+        } else {
+          if (editId) {
+            const idx = appState.teachers.findIndex(t => t.id === editId);
+            if (idx !== -1) appState.teachers[idx] = { ...appState.teachers[idx], ...payload };
+          } else {
+            if (appState.teachers.some(t => t.phone === payload.phone)) {
+              throw new Error('เบอร์โทรศัพท์นี้มีอยู่ในระบบแล้ว');
+            }
+            appState.teachers.push({ id: crypto.randomUUID(), ...payload });
+          }
+          saveDemoToStorage();
+          renderTeachersTable();
+          renderDashboard();
+        }
+        closeTeacherModal();
+        showToast('บันทึกข้อมูลครูเรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast('บันทึกไม่สำเร็จ: ' + (err.message || err), 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    function confirmDeleteTeacher(id) {
+      openDeleteModal('คุณต้องการลบข้อมูลบุคลากรท่านนี้ใช่หรือไม่?', async () => {
+        showLoader('กำลังลบข้อมูล...');
+        try {
+          if (useSupabase && sbClient) {
+            const { error } = await sbClient.from('pr_teachers').delete().eq('id', id);
+            if (error) throw error;
+            await loadAllData();
+          } else {
+            appState.teachers = appState.teachers.filter(t => t.id !== id);
+            saveDemoToStorage();
+            renderTeachersTable();
+            renderDashboard();
+          }
+          showToast('ลบข้อมูลครูเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          showToast('ลบข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+        } finally {
+          hideLoader();
+        }
+      });
+    }
+
+    function downloadTeacherTemplateCSV() {
+      const csv = '\uFEFFเบอร์โทร,ชื่อ-นามสกุล,ตำแหน่ง,กลุ่มสาระ\n0891234567,นายตัวอย่าง ใจดี,ครูชำนาญการ,คณิตศาสตร์\n0897654321,นางสาวทดสอบ เก่งมาก,ครู,วิทยาศาสตร์และเทคโนโลยี';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'teacher_import_template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function handleTeacherCSVImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      showLoader('กำลังนำเข้ารายชื่อครู...');
+      try {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const rows = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 2 && cols[0] && cols[1]) {
+            rows.push({
+              phone: cols[0].replace(/[-\s]/g, ''),
+              full_name: cols[1],
+              position: cols[2] || 'ครู',
+              department: cols[3] || 'ทั่วไป',
+              role: 'teacher',
+              password: '1234'
+            });
+          }
+        }
+        if (!rows.length) throw new Error('ไม่พบข้อมูลที่ถูกต้องในไฟล์ CSV');
+
+        if (useSupabase && sbClient) {
+          const { error } = await sbClient.from('pr_teachers').upsert(rows, { onConflict: 'phone' });
+          if (error) throw error;
+          await loadAllData();
+        } else {
+          rows.forEach(r => {
+            if (!appState.teachers.some(t => t.phone === r.phone)) {
+              appState.teachers.push({ id: crypto.randomUUID(), ...r });
+            }
+          });
+          saveDemoToStorage();
+          renderTeachersTable();
+          renderDashboard();
+        }
+        showToast(`นำเข้ารายชื่อครูสำเร็จ ${rows.length} รายการ`, 'success');
+      } catch (err) {
+        showToast('นำเข้า CSV ไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        e.target.value = '';
+        hideLoader();
+      }
+    }
+
+    // ==================== SCHOOL SETTINGS & IMAGE COMPRESSION ====================
+    function populateSchoolSettingsForm() {
+      const s = appState.school;
+      document.getElementById('set_school_name').value = s.school_name || '';
+      document.getElementById('set_director_name').value = s.director_name || '';
+      document.getElementById('set_fiscal_year').value = s.fiscal_year || '2569';
+
+      const prev = document.getElementById('settingsLogoPreview');
+      if (s.logo_url) {
+        prev.innerHTML = `<img src="${escapeHTML(s.logo_url)}" alt="โลโก้" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-[10px] text-red-500\\'>โหลดรูปไม่ได้</span>'" />`;
+      } else {
+        prev.innerHTML = 'ไม่มีรูป';
+      }
+    }
+
+    // บีบอัดไฟล์ภาพให้ขนาดเล็กที่สุดด้วย Canvas
+    function compressImageFile(file, maxWidth = 400, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => {
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve({ blob, dataUrl });
+            }, 'image/jpeg', quality);
+          };
+          img.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์รูปภาพได้'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('ไม่สามารถเปิดไฟล์ได้'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      showLoader('กำลังบีบอัดและอัปโหลดรูปภาพ...');
+      try {
+        const { blob, dataUrl } = await compressImageFile(file, 360, 0.65);
+        let finalUrl = dataUrl;
+
+        if (useSupabase && sbClient) {
+          const filePath = `logos/school_logo_${Date.now()}.jpg`;
+          const { error: upErr } = await sbClient.storage.from('pr_uploads').upload(filePath, blob, { contentType: 'image/jpeg', upsert: true });
+          if (upErr) throw upErr;
+          const { data: pubData } = sbClient.storage.from('pr_uploads').getPublicUrl(filePath);
+          finalUrl = pubData.publicUrl;
+        }
+
+        appState.school.logo_url = finalUrl;
+        document.getElementById('logoUploadStatus').textContent = `บีบอัดสำเร็จ (${Math.round(blob.size / 1024)} KB)`;
+        populateSchoolSettingsForm();
+        applySchoolBranding();
+        showToast('อัปโหลดและบีบอัดรูปภาพเรียบร้อย (อย่าลืมกดบันทึกข้อมูลโรงเรียน)', 'success');
+      } catch (err) {
+        showToast('อัปโหลดรูปภาพไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        e.target.value = '';
+        hideLoader();
+      }
+    }
+
+    async function handleTemplateUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      showLoader('กำลังอัปโหลดแม่แบบเอกสาร...');
+      try {
+        let finalUrl = '';
+        if (useSupabase && sbClient) {
+          const ext = file.name.split('.').pop();
+          const filePath = `templates/report_template_${Date.now()}.${ext}`;
+          const { error } = await sbClient.storage.from('pr_uploads').upload(filePath, file, { upsert: true });
+          if (error) throw error;
+          const { data } = sbClient.storage.from('pr_uploads').getPublicUrl(filePath);
+          finalUrl = data.publicUrl;
+        } else {
+          finalUrl = URL.createObjectURL(file);
+        }
+        appState.school.report_template_url = finalUrl;
+        appState.school.report_template_name = file.name;
+        populateSchoolSettingsForm();
+        showToast('อัปโหลดแม่แบบฟอร์มสำเร็จ (กดบันทึกข้อมูลโรงเรียนเพื่อยืนยัน)', 'success');
+      } catch (err) {
+        showToast('อัปโหลดไฟล์ไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        e.target.value = '';
+        hideLoader();
+      }
+    }
+
+    async function saveSchoolSettings(e) {
+      e.preventDefault();
+      const payload = {
+        id: 1,
+        school_name: document.getElementById('set_school_name').value.trim(),
+        director_name: document.getElementById('set_director_name').value.trim(),
+        fiscal_year: document.getElementById('set_fiscal_year').value.trim(),
+        logo_url: appState.school.logo_url || '',
+        updated_at: new Date().toISOString()
+      };
+
+      showLoader('กำลังบันทึกข้อมูลโรงเรียน...');
+      try {
+        if (useSupabase && sbClient) {
+          const { error } = await sbClient.from('pr_school_settings').upsert([payload]);
+          if (error) throw error;
+          await loadAllData();
+        } else {
+          appState.school = payload;
+          saveDemoToStorage();
+          applySchoolBranding();
+        }
+        showToast('บันทึกข้อมูลโรงเรียนเรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast('บันทึกข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        hideLoader();
+      }
+    }
+
+    // ==================== UTILITIES ====================
+    function showLoader(text = 'กำลังดำเนินการ...') {
+      document.getElementById('globalLoaderText').textContent = text;
+      document.getElementById('globalLoader').classList.remove('hidden');
+    }
+
+    function hideLoader() {
+      document.getElementById('globalLoader').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 animate-slide-up ${colors[type] || colors.info}`;
+      div.innerHTML = `<span>${escapeHTML(msg)}</span><button onclick="this.parentElement.remove()" class="opacity-80 hover:opacity-100">✕</button>`;
+      container.appendChild(div);
+      setTimeout(() => div.remove(), 3800);
+    }
+
+    function openDeleteModal(msg, onConfirm) {
+      document.getElementById('deleteModalMessage').textContent = msg;
+      const btn = document.getElementById('deleteConfirmBtn');
+      btn.onclick = async () => {
+        closeDeleteModal();
+        await onConfirm();
+      };
+      document.getElementById('deleteModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'อนุมัติ') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">อนุมัติ</span>`;
+      if (status === 'ไม่อนุมัติ') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">ไม่อนุมัติ</span>`;
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">รอดำเนินการ</span>`;
+    }
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function addDaysISO(iso, days) {
+      const d = new Date(iso);
+      d.setDate(d.getDate() + days);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatThaiDate(iso) {
+      if (!iso) return '-';
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parseInt(parts[0], 10) + 543}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+	
+	function openNotFoundModal() {
+      const modal = document.getElementById('notFoundModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeNotFoundModal() {
+      const modal = document.getElementById('notFoundModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+	
+  </script>
+  <!-- แถบข้อมูลผู้พัฒนา (มือถือลอยเหนือแถบเมนู / คอมติดขอบล่างสุด) -->
+  <footer class="no-print fixed bottom-[74px] md:bottom-0 left-0 z-30 w-full py-1.5 md:py-2.5 px-4 border-t border-slate-200/80 bg-white/90 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.04)] text-center">
+    <p class="text-[11px] md:text-xs text-slate-500">
+      พัฒนาโดย <span class="font-semibold text-slate-700">ครูธีรพันธ์ กันนุฬา</span> &bull; โรงเรียนพนมดงรักวิทยา
+      <span class="hidden sm:inline text-slate-400"> | ระบบบริหารจัดการขอไปราชการสถานศึกษา (PR-person)</span>
+    </p>
+  </footer>
+
+  <!-- การ์ดแจ้งเตือนกลางจอ (กรณีไม่พบเบอร์โทรศัพท์ในฐานข้อมูล) -->
+  <div id="notFoundModal" class="no-print fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-100 p-6 text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-500 flex items-center justify-center">
+        <i data-lucide="phone-off" class="w-7 h-7"></i>
+      </div>
+      <div class="space-y-1.5">
+        <h3 class="text-lg font-bold text-slate-800">ไม่พบข้อมูลในระบบ</h3>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          คุณยังไม่มีเบอร์โทรศัพท์ในฐานข้อมูล<br/>
+          <span class="font-semibold text-indigo-600">กรุณาติดต่อครูธีรพันธ์</span>
+        </p>
+      </div>
+      <button type="button" onclick="closeNotFoundModal()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">
+        รับทราบ
+      </button>
+    </div>
+  </div>
+</body>
+</html>
