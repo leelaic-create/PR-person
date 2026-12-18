@@ -426,13 +426,14 @@
       <!-- Navigation Links -->
       <nav id="desktopNavMenu" class="flex-1 overflow-y-auto p-3 space-y-1"></nav>
 
-      <!-- Bottom Logout -->
-      <div class="p-3 border-t border-slate-100">
+            <!-- Bottom Logout -->
+      <div class="p-3 pb-14 border-t border-slate-100">
         <button onclick="openLogoutModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition">
           <i data-lucide="log-out" class="w-4 h-4"></i>
           <span>ออกจากระบบ</span>
         </button>
       </div>
+
     </aside>
 
     <!-- Main Right Content Area -->
@@ -1691,7 +1692,7 @@
         tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">ยังไม่มีรายการขอไปราชการ</td></tr>`;
       } else {
         tbody.innerHTML = recent.map(r => `
-          <tr class="hover:bg-slate-50/80 transition cursor-pointer" onclick="openDetailModal('${r.id}')">
+            <tr class="hover:bg-slate-50/80 transition">
             <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">${formatThaiDate(r.depart_date)}</td>
             <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${escapeHTML(r.requester_name)}</td>
             <td class="px-4 py-3">
@@ -1815,9 +1816,10 @@
             </td>
             <td class="px-4 py-3 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button onclick="openDetailModal('${r.id}')" title="ดูรายละเอียด/พิมพ์" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition">
-                  <i data-lucide="eye" class="w-4 h-4"></i>
+                <button onclick="openDetailModal('${r.id}')" title="พิมพ์เอกสาร" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                  <i data-lucide="printer" class="w-4 h-4"></i>
                 </button>
+
                 ${canEdit ? `
                   <button onclick="openRequestForm('${r.id}')" title="แก้ไข" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
@@ -2427,7 +2429,8 @@
 
           <!-- ล็อก "สั่ง ณ วันที่" กับ "ลายเซ็น ผอ." ให้อยู่ด้วยกันเสมอ ไม่ตัดขาดข้ามหน้า -->
           <div class="keep-together pt-2">
-            <p class="indent-20 mb-8">สั่ง ณ วันที่ ${reqDate}</p>
+            <p class="indent-20 mb-8">สั่ง ณ วันที่ ${reqDate.trim().replace(/^(\S+)\s+(\S+)\s+(\S+)$/, '$1 เดือน$2 พ.ศ.$3')}</p>
+
 
             <div class="grid grid-cols-2">
               <div></div>
