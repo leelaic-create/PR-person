@@ -285,7 +285,7 @@
                 <span>ปีงบประมาณ <span id="heroFiscalYear">2569</span> • ระบบบริหารจัดการภาครัฐสมัยใหม่</span>
               </div>
               <h2 id="heroSchoolTitle" class="text-2xl sm:text-4xl font-bold text-slate-900 tracking-tight mb-3">
-                โรงเรียนสุรินทร์พิทยาคม
+                โรงเรียนสพนมดงรักวิทยา
               </h2>
               <p class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6">
                 ระบบบริหารจัดการการขออนุญาตไปราชการออนไลน์สำหรับบุคลากรทางการศึกษาและผู้บริหาร
@@ -1210,8 +1210,8 @@
     let appState = {
       school: {
         id: 1,
-        school_name: 'โรงเรียนสุรินทร์พิทยาคม',
-        director_name: 'นายวิชัย พัฒนาการ',
+        school_name: 'โรงเรียนพนมดงรักวิทยา',
+        director_name: 'นายมนัด เทศทอง',
         fiscal_year: '2569',
         logo_url: '',
         report_template_url: '',
@@ -1290,134 +1290,21 @@
       });
     }
 
-    // ==================== DEMO DATA & DATA LAYER ====================
+        // ==================== DEMO DATA & DATA LAYER ====================
     function getDefaultDemoData() {
-      const today = getTodayISO();
-      const tmr = addDaysISO(today, 1);
-      const twoDays = addDaysISO(today, 2);
-      const t1 = '11111111-1111-1111-1111-111111111111';
-      const t2 = '22222222-2222-2222-2222-222222222222';
-      const t3 = '33333333-3333-3333-3333-333333333333';
-      const t4 = '44444444-4444-4444-4444-444444444444';
-      const t5 = '55555555-5555-5555-5555-555555555555';
-
       return {
         school: {
           id: 1,
-          school_name: 'โรงเรียนสุรินทร์พิทยาคม',
-          director_name: 'นายวิชัย พัฒนาการ',
+          school_name: 'โรงเรียนพนมดงรักวิทยา',
+          director_name: 'นายมนัด เทศทอง',
           fiscal_year: '2569',
-          logo_url: '',
-          report_template_url: '',
-          report_template_name: ''
+          logo_url: ''
         },
-        teachers: [
-          { id: t1, phone: '0800000001', username: 'admin', password: 'admin1234', full_name: 'นายธนกฤต แอดมินระบบ', position: 'นักวิชาการคอมพิวเตอร์', department: 'งานเทคโนโลยีสารสนเทศ', role: 'admin' },
-          { id: t2, phone: '0800000002', username: 'director', password: 'dir1234', full_name: 'นายวิชัย พัฒนาการ', position: 'ผู้อำนวยการสถานศึกษา', department: 'ผู้บริหารสถานศึกษา', role: 'director' },
-          { id: t3, phone: '0811111111', username: 'somying', password: '1234', full_name: 'นางสาวสมหญิง รักเรียน', position: 'ครูชำนาญการพิเศษ', department: 'วิทยาศาสตร์และเทคโนโลยี', role: 'teacher' },
-          { id: t4, phone: '0822222222', username: 'somchai', password: '1234', full_name: 'นายสมชาย มุ่งมั่น', position: 'ครูชำนาญการ', department: 'คณิตศาสตร์', role: 'teacher' },
-          { id: t5, phone: '0833333333', username: 'manee', password: '1234', full_name: 'นางมณี ศรีสุวรรณ', position: 'ครู', department: 'ภาษาไทย', role: 'teacher' }
-        ],
-        requests: [
-          {
-            id: crypto.randomUUID(),
-            request_date: today,
-            teacher_id: t3,
-            requester_name: 'นางสาวสมหญิง รักเรียน',
-            requester_position: 'ครูชำนาญการพิเศษ',
-            requester_department: 'วิทยาศาสตร์และเทคโนโลยี',
-            companions: ['นายสมชาย มุ่งมั่น'],
-            source_agency: 'สพม.สุรินทร์',
-            doc_number: 'ศธ 04296/1045',
-            doc_date: today,
-            subject: 'ประชุมเชิงปฏิบัติการพัฒนาหลักสูตรฐานสมรรถนะและ AI เพื่อการศึกษา',
-            location: 'ห้องประชุมคชสาร สพม.สุรินทร์',
-            depart_from: 'สำนักงาน',
-            depart_date: today,
-            depart_time: '08:00',
-            return_to: 'สำนักงาน',
-            return_date: tmr,
-            return_time: '16:30',
-            total_days: 2,
-            substitute_teacher: 'นางมณี ศรีสุวรรณ',
-            vehicle_type: 'private_car',
-            vehicle_plate: 'กข 4589 สุรินทร์',
-            round_trip_km: 120,
-            fuel_cost: 480,
-            registration_fee: 0,
-            allowance_fee: 480,
-            accommodation_nights: 1,
-            accommodation_fee: 1200,
-            total_cost: 2160,
-            status: 'อนุมัติ'
-          },
-          {
-            id: crypto.randomUUID(),
-            request_date: today,
-            teacher_id: t4,
-            requester_name: 'นายสมชาย มุ่งมั่น',
-            requester_position: 'ครูชำนาญการ',
-            requester_department: 'คณิตศาสตร์',
-            companions: [],
-            source_agency: 'สพฐ. กระทรวงศึกษาธิการ',
-            doc_number: 'ศธ 04006/ว 218',
-            doc_date: today,
-            subject: 'นำนักเรียนเข้าร่วมแข่งขันทักษะทางวิชาการ ระดับเขตพื้นที่',
-            location: 'โรงเรียนสิรินธร จังหวัดสุรินทร์',
-            depart_from: 'สำนักงาน',
-            depart_date: today,
-            depart_time: '07:30',
-            return_to: 'สำนักงาน',
-            return_date: today,
-            return_time: '17:00',
-            total_days: 1,
-            substitute_teacher: 'นางสาวสมหญิง รักเรียน',
-            vehicle_type: 'school_car',
-            vehicle_plate: '',
-            round_trip_km: 0,
-            fuel_cost: 0,
-            registration_fee: 500,
-            allowance_fee: 240,
-            accommodation_nights: 0,
-            accommodation_fee: 0,
-            total_cost: 740,
-            status: 'รอดำเนินการ'
-          },
-          {
-            id: crypto.randomUUID(),
-            request_date: today,
-            teacher_id: t5,
-            requester_name: 'นางมณี ศรีสุวรรณ',
-            requester_position: 'ครู',
-            requester_department: 'ภาษาไทย',
-            companions: [],
-            source_agency: 'มหาวิทยาลัยราชภัฏสุรินทร์',
-            doc_number: 'อว 0624/892',
-            doc_date: today,
-            subject: 'อบรมการวัดและประเมินผลการเรียนรู้ภาษาไทยยุคดิจิทัล',
-            location: 'หอประชุมช้างเผือก มรภ.สุรินทร์',
-            depart_from: 'บ้านพัก',
-            depart_date: tmr,
-            depart_time: '08:30',
-            return_to: 'บ้านพัก',
-            return_date: twoDays,
-            return_time: '16:00',
-            total_days: 2,
-            substitute_teacher: 'นายสมชาย มุ่งมั่น',
-            vehicle_type: 'private_car',
-            vehicle_plate: 'ขค 1290 สุรินทร์',
-            round_trip_km: 85,
-            fuel_cost: 340,
-            registration_fee: 1000,
-            allowance_fee: 480,
-            accommodation_nights: 1,
-            accommodation_fee: 1000,
-            total_cost: 2820,
-            status: 'อนุมัติ'
-          }
-        ]
+        teachers: [],
+        requests: []
       };
     }
+
 
     function saveDemoToStorage() {
       localStorage.setItem(LS_KEYS.DEMO_DATA, JSON.stringify(appState));
@@ -2307,6 +2194,20 @@
       const el = document.getElementById(pageId);
       if (el) el.classList.toggle('hidden', !isChecked);
     }
+	
+	    // แปลงตัวเลขอารบิก (0-9) เป็นเลขไทย (๐-๙) เฉพาะข้อความในรายงาน
+    function convertElementToThaiDigits(container) {
+      if (!container) return;
+      const thaiDigits = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
+      const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null, false);
+      let node;
+      while ((node = walker.nextNode())) {
+        const tag = node.parentNode?.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE') continue;
+        node.nodeValue = node.nodeValue.replace(/[0-9]/g, d => thaiDigits[d]);
+      }
+    }
+
 
     function openDetailModal(id) {
       const r = appState.requests.find(x => x.id === id);
@@ -2595,13 +2496,14 @@
           </div>
 
           <div class="grid grid-cols-2 gap-4 border-t border-black pt-4 keep-together">
-            <div class="text-center space-y-1">
+                        <div class="text-center space-y-1">
               <p>ได้ตรวจสอบหลักฐานการเบิกจ่ายเงินที่แนบถูกต้องแล้ว<br/>เห็นควรอนุมัติให้เบิกจ่ายได้</p>
               <p class="pt-4">ลงชื่อ.................................................</p>
-              <p>(${deputyBudget})</p>
-              <p>ตำแหน่ง รองผู้อำนวยการ${escapeHTML(schoolName)}</p>
+              <p>(นายวีระวัฒน์ ดวงมณี)</p>
+              <p>ตำแหน่ง หัวหน้าฝ่ายบริหารงบประมาณ</p>
               <p>วันที่ ${reqDate}</p>
             </div>
+
             <div class="text-center space-y-1">
               <p class="font-bold">อนุมัติให้จ่ายได้</p>
               <p class="pt-10">ลงชื่อ.................................................</p>
@@ -2848,9 +2750,13 @@
         </div>
       `;
 
+            // แปลงตัวเลขทั้งหมดในรายงานทั้ง 7 หน้าเป็นเลขไทยอัตโนมัติ
+      convertElementToThaiDigits(document.getElementById('printArea'));
+
       document.getElementById('detailModal').classList.remove('hidden');
-      document.title = (r.requester_name || 'ขอไปราชการ').trim(); // 👈 เปลี่ยนชื่อไฟล์ PDF เป็นชื่อผู้ขอไปราชการ
+      document.title = (r.requester_name || 'ขอไปราชการ').trim();
       lucide.createIcons();
+
     }
 
     function closeDetailModal() {
